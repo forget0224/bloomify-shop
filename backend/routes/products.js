@@ -422,7 +422,7 @@ router.get('/get-all-order-details', authenticate, async (req, res) => {
       LEFT JOIN
           product_image AS pi ON p.id = pi.product_id AND pi.is_thumbnail = 1
       LEFT JOIN
-          Share_Store AS ss ON p.share_store_id = ss.store_id
+          share_store AS ss ON p.share_store_id = ss.store_id
       WHERE
           pod.member_id = :memberId;
     `

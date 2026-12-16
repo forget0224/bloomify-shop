@@ -183,7 +183,7 @@ Custom_Template_List.hasMany(Custom_Template_Detail, {
 //     orderCriteria = [
 //       [
 //         sequelize.literal(
-//           `(SELECT SUM(price) FROM custom_product_list WHERE product_id IN (SELECT product_id FROM custom_template_detail WHERE template_id = Custom_Template_List.template_id))`
+//           `(SELECT SUM(price) FROM custom_product_list WHERE product_id IN (SELECT product_id FROM custom_template_detail WHERE template_id = custom_template_list.template_id))`
 //         ),
 //         sortOrder,
 //       ],
@@ -250,7 +250,7 @@ Custom_Template_List.hasMany(Custom_Template_Detail, {
 //             WHERE product_id IN (
 //               SELECT product_id
 //               FROM custom_template_detail
-//               WHERE template_id = Custom_Template_List.template_id
+//               WHERE template_id = custom_template_list.template_id
 //             )
 //           )`),
 //         ],
@@ -319,15 +319,15 @@ Custom_Template_List.hasMany(Custom_Template_Detail, {
 //       clr.code AS color_code,
 //       (
 //         SELECT SUM(cpl.price)
-//         FROM Custom_Template_Detail AS ctd
-//         LEFT JOIN Custom_Product_List AS cpl ON ctd.product_id = cpl.product_id
+//         FROM custom_template_detail AS ctd
+//         LEFT JOIN custom_product_list AS cpl ON ctd.product_id = cpl.product_id
 //         WHERE ctd.template_id = ctl.template_id
 //       ) AS total_price
 //     FROM
-//       Custom_Template_List AS ctl
-//       LEFT JOIN Share_Store AS ss ON ctl.store_id = ss.store_id
-//       LEFT JOIN Share_Occ AS sco ON ctl.occ_id = sco.occ_id
-//       LEFT JOIN Share_Color AS clr ON ctl.color_id = clr.color_id
+//       custom_template_list AS ctl
+//       LEFT JOIN share_store AS ss ON ctl.store_id = ss.store_id
+//       LEFT JOIN share_occ AS sco ON ctl.occ_id = sco.occ_id
+//       LEFT JOIN share_color AS clr ON ctl.color_id = clr.color_id
 //       LEFT JOIN custom_category AS cc ON ctl.category_id = cc.category_id
 //     ${whereClause}
 //     ORDER BY ${sortField === 'total_price' ? `(SELECT SUM(cpl.price) FROM Custom_Template_Detail AS ctd LEFT JOIN Custom_Product_List AS cpl ON ctd.product_id = cpl.product_id WHERE ctd.template_id = ctl.template_id)` : `ctl.${sortField}`} ${sortOrder};
@@ -410,16 +410,16 @@ router.get('/', async function (req, res) {
   //     clr.code AS color_code,
   //     (
   //       SELECT SUM(cpl.price)
-  //       FROM Custom_Template_Detail AS ctd
-  //       LEFT JOIN Custom_Product_List AS cpl ON ctd.product_id = cpl.product_id
+  //       FROM custom_template_detail AS ctd
+  //       LEFT JOIN custom_product_list AS cpl ON ctd.product_id = cpl.product_id
   //       WHERE ctd.template_id = ctl.template_id
   //     ) AS total_price
   //   FROM
-  //     Custom_Template_List AS ctl
-  //     LEFT JOIN Share_Store AS ss ON ctl.store_id = ss.store_id
-  //     LEFT JOIN Share_Occ AS sco ON sco.occ_id = ctl.occ_id
-  //     LEFT JOIN Share_Color AS clr ON clr.color_id = ctl.color_id
-  //     LEFT JOIN Custom_Category AS cc ON cc.category_id = ctl.category_id
+  //     custom_template_list AS ctl
+  //     LEFT JOIN share_store AS ss ON ctl.store_id = ss.store_id
+  //     LEFT JOIN share_occ AS sco ON sco.occ_id = ctl.occ_id
+  //     LEFT JOIN share_color AS clr ON clr.color_id = ctl.color_id
+  //     LEFT JOIN custom_category AS cc ON cc.category_id = ctl.category_id
   //   ${whereClause}
   //   ORDER BY ${sortField === 'total_price' ? `(SELECT SUM(cpl.price) FROM Custom_Template_Detail AS ctd LEFT JOIN Custom_Product_List AS cpl ON ctd.product_id = cpl.product_id WHERE ctd.template_id = ctl.template_id)` : `ctl.${sortField}`} ${sortOrder};
   // `
@@ -439,8 +439,8 @@ router.get('/', async function (req, res) {
     clr.code AS color_code,
     (
       SELECT SUM(cpl.price)
-      FROM Custom_Template_Detail AS ctd
-      JOIN Custom_Product_List AS cpl ON ctd.product_id = cpl.product_id
+      FROM custom_template_detail AS ctd
+      JOIN custom_product_list AS cpl ON ctd.product_id = cpl.product_id
       WHERE ctd.template_id = ctl.template_id
     ) AS total_price,
     GROUP_CONCAT(
@@ -453,12 +453,12 @@ router.get('/', async function (req, res) {
       ) SEPARATOR ','
     ) AS products_json
   FROM
-    Custom_Template_List AS ctl
-    LEFT JOIN Share_Store AS ss ON ctl.store_id = ss.store_id
-    LEFT JOIN Share_Occ AS sco ON sco.occ_id = ctl.occ_id
-    LEFT JOIN Share_Color AS clr ON clr.color_id = ctl.color_id
-    LEFT JOIN Custom_Category AS cc ON cc.category_id = ctl.category_id
-    LEFT JOIN Custom_Template_Detail AS ctd ON ctd.template_id = ctl.template_id
+    custom_template_list AS ctl
+    LEFT JOIN share_store AS ss ON ctl.store_id = ss.store_id
+    LEFT JOIN share_occ AS sco ON sco.occ_id = ctl.occ_id
+    LEFT JOIN share_color AS clr ON clr.color_id = ctl.color_id
+    LEFT JOIN custom_category AS cc ON cc.category_id = ctl.category_id
+    LEFT JOIN custom_template_detail AS ctd ON ctd.template_id = ctl.template_id
   ${whereClause}
   GROUP BY ctl.template_id
   ORDER BY ${sortField === 'total_price' ? 'total_price' : `ctl.${sortField}`} ${sortOrder};
@@ -883,21 +883,21 @@ router.get('/flower-type', async (req, res) => {
 //     SUM(cpl.price) AS total_price,
 //     COUNT(*) AS quantity
 //   FROM
-//     Custom_Template_List AS ctl
+//     custom_template_list AS ctl
 //   LEFT JOIN
-//     Share_Store AS ss ON ctl.store_id = ss.store_id
+//     share_store AS ss ON ctl.store_id = ss.store_id
 //   LEFT JOIN
-//     Custom_Template_Detail AS ctd ON ctl.template_id = ctd.template_id
+//     custom_template_detail AS ctd ON ctl.template_id = ctd.template_id
 //   LEFT JOIN
-//     Custom_Product_List AS cpl ON ctd.product_id = cpl.product_id
+//     custom_product_list AS cpl ON ctd.product_id = cpl.product_id
 //   LEFT JOIN
-//     Custom_Product_Variant AS cpv ON cpl.variant_id = cpv.variant_id
+//     custom_product_variant AS cpv ON cpl.variant_id = cpv.variant_id
 //   LEFT JOIN
-//     Custom_Category AS cat ON cpv.category_id = cat.category_id
+//     custom_category AS cat ON cpv.category_id = cat.category_id
 //   LEFT JOIN
-//     Share_Color AS clr ON cpv.color_id = clr.color_id
+//     share_color AS clr ON cpv.color_id = clr.color_id
 //   LEFT JOIN
-//     Share_Occ AS sco ON ctl.occ_id = sco.occ_id
+//     share_occ AS sco ON ctl.occ_id = sco.occ_id
 
 //   WHERE
 //     ctl.template_id = :template_id
@@ -971,21 +971,21 @@ router.get('/flower-type', async (req, res) => {
 //   //     ctd.z_index AS zIndex,
 //   //     ctd.rotate
 //   //   FROM
-//   //     Custom_Template_List AS ctl
+//   //     custom_template_list AS ctl
 //   //   LEFT JOIN
-//   //     Share_Store AS ss ON ctl.store_id = ss.store_id
+//   //     share_store AS ss ON ctl.store_id = ss.store_id
 //   //   LEFT JOIN
-//   //     Custom_Template_Detail AS ctd ON ctl.template_id = ctd.template_id
+//   //     custom_template_detail AS ctd ON ctl.template_id = ctd.template_id
 //   //   LEFT JOIN
-//   //     Custom_Product_List AS cpl ON ctd.product_id = cpl.product_id
+//   //     custom_product_list AS cpl ON ctd.product_id = cpl.product_id
 //   //   LEFT JOIN
-//   //     Custom_Product_Variant AS cpv ON cpl.variant_id = cpv.variant_id
+//   //     custom_product_variant AS cpv ON cpl.variant_id = cpv.variant_id
 //   //   LEFT JOIN
-//   //     Custom_Category AS cat ON cpv.category_id = cat.category_id
+//   //     custom_category AS cat ON cpv.category_id = cat.category_id
 //   //   LEFT JOIN
-//   //     Share_Color AS clr ON cpv.color_id = clr.color_id
+//   //     share_color AS clr ON cpv.color_id = clr.color_id
 //   //   LEFT JOIN
-//   //     Share_Occ AS sco ON ctl.occ_id = sco.occ_id
+//   //     share_occ AS sco ON ctl.occ_id = sco.occ_id
 //   //   WHERE
 //   //     ctl.template_id = :template_id;
 
@@ -1011,21 +1011,21 @@ router.get('/flower-type', async (req, res) => {
 //       ctd.z_index AS zIndex,
 //       ctd.rotate
 //     FROM
-//       Custom_Template_List AS ctl
+//       custom_template_list AS ctl
 //     LEFT JOIN
-//       Share_Store AS ss ON ctl.store_id = ss.store_id
+//       share_store AS ss ON ctl.store_id = ss.store_id
 //     LEFT JOIN
-//       Custom_Template_Detail AS ctd ON ctl.template_id = ctd.template_id
+//       custom_template_detail AS ctd ON ctl.template_id = ctd.template_id
 //     LEFT JOIN
-//       Custom_Product_List AS cpl ON ctd.product_id = cpl.product_id
+//       custom_product_list AS cpl ON ctd.product_id = cpl.product_id
 //     LEFT JOIN
-//       Custom_Product_Variant AS cpv ON cpl.variant_id = cpv.variant_id
+//       custom_product_variant AS cpv ON cpl.variant_id = cpv.variant_id
 //     LEFT JOIN
-//       Custom_Category AS cat ON cpv.category_id = cat.category_id
+//       custom_category AS cat ON cpv.category_id = cat.category_id
 //     LEFT JOIN
-//       Share_Color AS clr ON cpv.color_id = clr.color_id
+//       share_color AS clr ON cpv.color_id = clr.color_id
 //     LEFT JOIN
-//       Share_Occ AS sco ON ctl.occ_id = sco.occ_id
+//       share_occ AS sco ON ctl.occ_id = sco.occ_id
 //     WHERE
 //       ctl.template_id = :template_id;
 // `
@@ -1134,21 +1134,21 @@ router.get('/:template_id', async function (req, res) {
       ctd.z_index AS zIndex,
       ctd.rotate
     FROM
-      Custom_Template_List AS ctl
+      custom_template_list AS ctl
     LEFT JOIN
-      Share_Store AS ss ON ctl.store_id = ss.store_id
+      share_store AS ss ON ctl.store_id = ss.store_id
     LEFT JOIN
-      Custom_Template_Detail AS ctd ON ctl.template_id = ctd.template_id
+      custom_template_detail AS ctd ON ctl.template_id = ctd.template_id
     LEFT JOIN
-      Custom_Product_List AS cpl ON ctd.product_id = cpl.product_id
+      custom_product_list AS cpl ON ctd.product_id = cpl.product_id
     LEFT JOIN
-      Custom_Product_Variant AS cpv ON cpl.variant_id = cpv.variant_id
+      custom_product_variant AS cpv ON cpl.variant_id = cpv.variant_id
     LEFT JOIN
-      Custom_Category AS cat ON cpv.category_id = cat.category_id
+      custom_category AS cat ON cpv.category_id = cat.category_id
     LEFT JOIN
-      Share_Color AS clr ON cpv.color_id = clr.color_id
+      share_color AS clr ON cpv.color_id = clr.color_id
     LEFT JOIN
-      Share_Occ AS sco ON ctl.occ_id = sco.occ_id
+      share_occ AS sco ON ctl.occ_id = sco.occ_id
     WHERE
       ctl.template_id = :template_id;
 `
@@ -1847,14 +1847,14 @@ router.get('/custom/:store_id', async function (req, res) {
   //   sc.name AS color_name,
   //   cpv.image_url AS image_url
   // FROM
-  //   Share_Store ss
+  //   share_store ss
   // JOIN
-  //   Custom_Product_List cpl ON ss.store_id = cpl.store_id
+  //   custom_product_list cpl ON ss.store_id = cpl.store_id
   // JOIN
-  //   Custom_Product_Variant cpv ON cpl.variant_id = cpv.variant_id
+  //   custom_product_variant cpv ON cpl.variant_id = cpv.variant_id
 
   // JOIN
-  //   Share_Color sc ON cpv.color_id = sc.color_id
+  //   share_color sc ON cpv.color_id = sc.color_id
   // WHERE
   //   ss.store_id = :store_id
   // GROUP BY
@@ -1873,15 +1873,15 @@ router.get('/custom/:store_id', async function (req, res) {
   cpl.price AS price,
   cpl.product_id AS product_id  
   FROM
-  Share_Store ss
+  share_store ss
   JOIN
-  Custom_Product_List cpl ON ss.store_id = cpl.store_id
+  custom_product_list cpl ON ss.store_id = cpl.store_id
   JOIN
-  Custom_Product_Variant cpv ON cpl.variant_id = cpv.variant_id
+  custom_product_variant cpv ON cpl.variant_id = cpv.variant_id
   JOIN
-  Custom_Category cat ON cpv.category_id = cat.category_id
+  custom_category cat ON cpv.category_id = cat.category_id
   JOIN
-  Share_Color sc ON cpv.color_id = sc.color_id
+  share_color sc ON cpv.color_id = sc.color_id
   WHERE
   ss.store_id =:store_id
   GROUP BY
@@ -2020,22 +2020,22 @@ router.get('/custom-favorite/:member_id', async (req, res) => {
     clr.name AS color_name,
     (
       SELECT SUM(cpl.price)
-      FROM Custom_Template_Detail AS ctd
-      LEFT JOIN Custom_Product_List AS cpl ON ctd.product_id = cpl.product_id
+      FROM custom_template_detail AS ctd
+      LEFT JOIN custom_product_list AS cpl ON ctd.product_id = cpl.product_id
       WHERE ctd.template_id = ctl.template_id
     ) AS total_price
   FROM
-    Custom_Favorite AS cf
+    custom_favorite AS cf
   INNER JOIN
-    Custom_Template_List AS ctl ON cf.template_id = ctl.template_id
+    custom_template_list AS ctl ON cf.template_id = ctl.template_id
   INNER JOIN
-    Share_Store AS ss ON ctl.store_id = ss.store_id
+    share_store AS ss ON ctl.store_id = ss.store_id
   LEFT JOIN
-    Share_Color AS clr ON ctl.color_id = clr.color_id
+    share_color AS clr ON ctl.color_id = clr.color_id
   LEFT JOIN
-    Share_Occ AS sco ON ctl.occ_id = sco.occ_id
+    share_occ AS sco ON ctl.occ_id = sco.occ_id
   LEFT JOIN
-    Custom_Category  ON ctl.category_id = Custom_Category.category_id
+    custom_category  ON ctl.category_id = custom_category.category_id
   WHERE
     cf.member_id = :memberId
   GROUP BY
