@@ -2,11 +2,14 @@
 
 | 資料夾 | 內容 | GitHub |
 |---|---|---|
-| `frontend/` | 前端 Next.js | [forget0224/next-react-nextUI](https://github.com/forget0224/next-react-nextUI) |
-| `backend/` | 後端 Express + MySQL | [forget0224/Bloomify-node](https://github.com/forget0224/Bloomify-node) |
-| `database/` | 資料庫匯出檔（SQL / JSON） | （沒有 git） |
+| `frontend/` | 前端 Next.js | 同一個 repo |
+| `backend/` | 後端 Express + MySQL | 同一個 repo |
+| `database/` | 資料庫匯出檔（含會員資料） | 不上傳，只留在本機 |
 
-`frontend/` 和 `backend/` 各自是獨立的 git repo，分別 commit、push。
+GitHub：[forget0224/bloomify-shop](https://github.com/forget0224/bloomify-shop)（公開）。前後端在同一個 repo，在 `Bloomify/` 資料夾執行 git 指令即可。
+
+密鑰（`.env`、`.env.local`）和 `database/` 已列在 `.gitignore`，只留在本機，不會上傳。
+舊的 `Bloomify`、`Bloomify-node` repo 已改成 private，裡面的歷史紀錄有外洩過的密碼，不要再改回公開。
 
 ## 本機開發
 

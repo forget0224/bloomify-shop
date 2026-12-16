@@ -2,9 +2,9 @@
 
 | 部分 | 放在哪 | 專案 |
 |---|---|---|
-| 前端 Next.js（靜態輸出） | Cloudflare Workers 靜態資源 | `frontend/`（GitHub：`next-react-nextUI`） |
+| 前端 Next.js（靜態輸出） | Cloudflare Workers 靜態資源 | `frontend/` |
 | 上傳的圖片 | Cloudflare R2 | （後端寫入） |
-| 後端 Express | Railway | `backend/`（本專案，GitHub：`Bloomify-node`） |
+| 後端 Express | Railway | `backend/` |
 | 資料庫 MySQL | Railway MySQL | 匯入 SQL 檔 |
 
 建議用自己的網域，前後端放同一個網域的子網域，例如：
@@ -20,8 +20,8 @@
 
 ## 0. 先處理外洩的密鑰
 
-舊版 `.env.sample` 有真實的 Gmail 應用程式密碼、LINE、LINE Pay、綠界金鑰，而且已經推上 GitHub。
-這次已改成空白範例，但 **git 歷史紀錄裡還在**。如果 repo 是公開的：
+舊的 `Bloomify-node` repo 的 `.env.sample` 有真實的 Gmail 應用程式密碼、LINE、LINE Pay、綠界金鑰，舊的前端 repo 也有 Google Maps 金鑰。
+舊 repo 已改成 private，新的 `bloomify-shop` 是乾淨的紀錄；但這些密碼公開過一段時間，仍然要換掉：
 
 1. 到 Google 帳戶 → 安全性 → 應用程式密碼，撤銷舊的那組，產生新的。
 2. LINE Login / LINE Pay 的 Channel Secret 到 LINE Developers 後台重新產生。
@@ -52,8 +52,8 @@
 
 ## 3. 後端（Railway）
 
-1. 先把這個分支推上 GitHub。
-2. Railway 專案 → **Add Service → GitHub Repo** → 選 GitHub 上的 `Bloomify-node`，分支選 `deploy/cloudflare-railway`（或合併後的 `main`）。
+1. Railway 專案 → **Add Service → GitHub Repo** → 選 `forget0224/bloomify-shop`，分支 `main`。
+2. 服務的 **Settings → Source → Root Directory** 填 `backend`（repo 裡同時有前後端，要告訴 Railway 後端在哪個資料夾）。
 3. Railway 會自動執行 `npm install` 與 `npm start`。
 4. **Settings → Networking**：產生網址，或設定自訂網域 `api.bloomify.example.com`（到 Cloudflare DNS 加一筆 CNAME 指向 Railway 給的位址，**Proxy 狀態設為 DNS only**）。
 5. **Variables** 設定以下變數：

@@ -13,12 +13,13 @@
 
 ## 方法 A：連結 GitHub 自動部署（建議）
 
-1. 把這個分支推上 GitHub。
-2. Cloudflare 後台 → **Workers & Pages → Create → Import a repository** → 選 GitHub 上的 `next-react-nextUI`。
+1. 程式碼在 GitHub 的 `forget0224/bloomify-shop`（前後端同一個 repo）。
+2. Cloudflare 後台 → **Workers & Pages → Create → Import a repository** → 選 `bloomify-shop`。
 3. 設定：
    - Build command：`npm run build`
    - Deploy command：`npx wrangler deploy`
-   - Production branch：`deploy/cloudflare-railway`（或合併後的 `main`）
+   - Production branch：`main`
+   - Root directory（或 Path）：`frontend`
 4. **Build variables** 加入：
    - `NEXT_PUBLIC_BACKEND_URL` = 後端網址，例如 `https://api.bloomify.example.com`
    - `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` = Google Maps 金鑰

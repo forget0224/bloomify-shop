@@ -127,7 +127,7 @@ footer p{margin:.3em 0}
 <li><b>網站畫面</b> → Cloudflare</li>
 <li><b>上傳的圖片</b> → Cloudflare R2</li>
 <li><b>後端 + 資料庫</b> → Railway</li>
-<li><b>程式碼</b> → 已改好，在 <code>deploy/cloudflare-railway</code> 分支</li>
+<li><b>程式碼</b> → 已推上 GitHub 的 <code>bloomify-shop</code></li>
 </ul>
 
 <div class="arch" aria-label="Bloomify 上線後的架構圖">
@@ -188,13 +188,13 @@ footer p{margin:.3em 0}
 <section class="band alt" id="project">
 <div class="wrap">
 <h2>Bloomify 在你電腦上分成三個資料夾</h2>
-<p>位置在 <code>C:\Projects\02_作品集\Bloomify\</code>。前端和後端是兩個獨立的 git repo，要分別 commit 和 push；GitHub 上的 repo 名稱沒有改。</p>
+<p>位置在 <code>C:\Projects\02_作品集\Bloomify\</code>。前後端放在同一個公開的 GitHub repo <a href="https://github.com/forget0224/bloomify-shop">forget0224/bloomify-shop</a>，在 <code>Bloomify</code> 資料夾執行 git 指令就好。密鑰檔（<code>.env</code>）和 <code>database/</code> 只留在你電腦上，不會上傳。</p>
 <div class="tbl"><table class="stack">
-<thead><tr><th>資料夾</th><th>是什麼</th><th>用的技術</th><th>GitHub repo</th><th>放到哪</th></tr></thead>
+<thead><tr><th>資料夾</th><th>是什麼</th><th>用的技術</th><th>上傳到 GitHub</th><th>放到哪</th></tr></thead>
 <tbody>
-<tr><td><code>frontend/</code></td><td>網站畫面</td><td>Next.js 14、React、NextUI、Tailwind</td><td><code>next-react-nextUI</code></td><td>Cloudflare</td></tr>
-<tr><td><code>backend/</code></td><td>API 伺服器</td><td>Node.js、Express、Sequelize</td><td><code>Bloomify-node</code></td><td>Railway</td></tr>
-<tr><td><code>database/</code></td><td>資料庫匯出檔</td><td>MySQL / MariaDB 的 .sql</td><td>（沒有 git）</td><td>匯入 Railway MySQL</td></tr>
+<tr><td><code>frontend/</code></td><td>網站畫面</td><td>Next.js 14、React、NextUI、Tailwind</td><td>是</td><td>Cloudflare</td></tr>
+<tr><td><code>backend/</code></td><td>API 伺服器</td><td>Node.js、Express、Sequelize</td><td>是</td><td>Railway</td></tr>
+<tr><td><code>database/</code></td><td>資料庫匯出檔</td><td>MySQL / MariaDB 的 .sql</td><td>否（含會員資料）</td><td>匯入 Railway MySQL</td></tr>
 </tbody></table></div>
 <h3>每個資料夾裡重要的檔案</h3>
 <div class="tbl"><table class="stack">
@@ -230,7 +230,7 @@ footer p{margin:.3em 0}
 <section class="band warnband">
 <div class="wrap">
 <h2>開始前：有幾組密碼已經外洩，要先換掉</h2>
-<p>舊版的 <code>backend/.env.sample</code> 裡面有真的 Gmail 應用程式密碼、LINE Login、LINE Pay、綠界的金鑰，而且已經推上 GitHub。這次已經改成空白範例，但 <b>git 的歷史紀錄裡還查得到</b>。如果你的 repo 是公開的，請在部署前先做第 1 步。</p>
+<p>舊版的 <code>backend/.env.sample</code> 裡面有真的 Gmail 應用程式密碼、LINE Login、LINE Pay、綠界的金鑰，舊的前端 repo 也有 Google Maps 金鑰，都公開在 GitHub 上一段時間了。舊的兩個 repo 已經改成 private，新的 <code>bloomify-shop</code> 是乾淨的紀錄；但這些密碼可能早就被別人抓走，<b>還是要換掉</b>，請在部署前先做第 2 步。</p>
 </div>
 </section>
 
@@ -300,11 +300,11 @@ npm run dev</pre></div>
 npm install
 npm run dev</pre></div>
 <p>打開 <code>http://localhost:3000</code> 就能看到網站。本機不設定環境變數時，前端會自動連 <code>http://localhost:3005</code> 的後端。</p>
-<h3>3. 改好之後推上 GitHub</h3>
+<h3>3. 改好之後推上 GitHub（在 Bloomify 資料夾執行）</h3>
 <div class="code"><pre>git add .
 git commit -m "說明這次改了什麼"
 git push</pre></div>
-<div class="tip"><b>提醒</b>：前端和後端是兩個 repo，各自要在自己的資料夾裡執行 git 指令。專案要放在 C 槽（NTFS 格式），放在 exFAT 格式的 D 槽會 build 失敗。</div>
+<div class="tip"><b>提醒</b>：push 到 <code>main</code> 後，Railway 和 Cloudflare 會自動重新部署。<code>.env</code> 不會被上傳，密鑰改了要自己到兩個平台的後台更新。專案要放在 C 槽（NTFS 格式），放在 exFAT 格式的 D 槽會 build 失敗。</div>
 </div>
 </section>
 
@@ -318,14 +318,11 @@ git push</pre></div>
 <script>
 {
 const steps=[
-{t:'準備帳號，把程式推上 GitHub',time:'約 20 分鐘',body:`
+{t:'準備帳號',time:'約 15 分鐘',body:`
 <ol>
 <li>註冊或登入三個帳號：<a href="https://github.com">GitHub</a>、<a href="https://dash.cloudflare.com">Cloudflare</a>（你已經有）、<a href="https://railway.com">Railway</a>（可以直接用 GitHub 登入）。</li>
-<li>在 <code>backend</code> 和 <code>frontend</code> 兩個資料夾，各自 commit 並 push <code>deploy/cloudflare-railway</code> 分支：</li>
+<li>程式碼已經推上 <a href="https://github.com/forget0224/bloomify-shop">forget0224/bloomify-shop</a>，這步不用再做。</li>
 </ol>
-<div class="code"><pre>git add .
-git commit -m "部署到 Cloudflare 與 Railway"
-git push -u origin deploy/cloudflare-railway</pre></div>
 <div class="tip"><b>網域（選用但建議）</b>：如果你有自己的網域並放在 Cloudflare，建議這樣分：前端 <code>bloomify.你的網域</code>、後端 <code>api.bloomify.你的網域</code>、圖片 <code>img.bloomify.你的網域</code>。前後端在同一個網域底下，登入最穩定。沒有網域也可以先用平台給的免費網址。</div>`},
 {t:'換掉外洩的密碼',warn:1,time:'約 15 分鐘',body:`
 <ol>
@@ -351,8 +348,8 @@ git push -u origin deploy/cloudflare-railway</pre></div>
 </ol>`},
 {t:'在 Railway 部署後端',time:'約 30 分鐘',body:`
 <ol>
-<li>同一個 Railway 專案 → <b>Add Service → GitHub Repo</b> → 選 <code>Bloomify-node</code>。</li>
-<li>服務的 <b>Settings → Source</b>，分支選 <code>deploy/cloudflare-railway</code>。</li>
+<li>同一個 Railway 專案 → <b>Add Service → GitHub Repo</b> → 選 <code>bloomify-shop</code>。</li>
+<li>服務的 <b>Settings → Source</b>：分支選 <code>main</code>，<b>Root Directory</b> 填 <code>backend</code>（告訴 Railway 後端在哪個資料夾）。</li>
 <li><b>Variables</b> 分頁，照下方「環境變數總表」的後端部分一個個填。資料庫可以用 Railway 的參照，例如 <code>\${{MySQL.MYSQLHOST}}</code>，不用自己複製密碼。</li>
 <li><b>Settings → Networking → Generate Domain</b> 產生網址，例如 <code>bloomify-node-production.up.railway.app</code>。有自己網域的話選 <b>Custom Domain</b> 填 <code>api.bloomify.你的網域</code>，再到 Cloudflare DNS 加一筆 Railway 給你的 CNAME 紀錄，Proxy 狀態設為「僅限 DNS」（灰色雲朵）。</li>
 <li>把這個網址填回 <code>BACKEND_URL</code> 變數。</li>
@@ -360,9 +357,9 @@ git push -u origin deploy/cloudflare-railway</pre></div>
 </ol>`},
 {t:'在 Cloudflare 部署前端',time:'約 20 分鐘',body:`
 <ol>
-<li>Cloudflare 後台 → <b>Workers 和 Pages</b> → <b>建立</b> → <b>匯入存放庫</b>，連結 GitHub 後選 <code>next-react-nextUI</code>。</li>
+<li>Cloudflare 後台 → <b>Workers 和 Pages</b> → <b>建立</b> → <b>匯入存放庫</b>，連結 GitHub 後選 <code>bloomify-shop</code>。</li>
 <li>設定：
-<ul><li>Build command：<code>npm run build</code></li><li>Deploy command：<code>npx wrangler deploy</code></li><li>分支：<code>deploy/cloudflare-railway</code></li></ul></li>
+<ul><li>Build command：<code>npm run build</code></li><li>Deploy command：<code>npx wrangler deploy</code></li><li>分支：<code>main</code></li><li>Root directory（或 Path）：<code>frontend</code></li></ul></li>
 <li>在 Build 的 <b>Variables</b> 加入 <code>NEXT_PUBLIC_BACKEND_URL</code>（第 5 步的後端網址）和 <code>NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code>。</li>
 <li>部署完成會得到一個 <code>bloomify.xxx.workers.dev</code> 網址。有自己網域的話，到 <b>設定 → 網域和路由</b> 加上 <code>bloomify.你的網域</code>。</li>
 <li>回到 Railway，把前端網址填進後端的 <code>FRONTEND_URL</code>（和 <code>LINE_PAY_RETURN_HOST</code> 等網址變數）。</li>
@@ -384,8 +381,13 @@ git push -u origin deploy/cloudflare-railway</pre></div>
 <li>忘記密碼能收到信</li>
 </ul>
 <p class="meta">有問題先看下面的「常見問題」。</p>`},
-{t:'合併回 main（之後再做）',time:'約 5 分鐘',body:`
-<p>線上版都正常之後，可以在 GitHub 把 <code>deploy/cloudflare-railway</code> 合併回 <code>main</code>，再把 Railway 和 Cloudflare 的分支設定改回 <code>main</code>。之後每次 push 到 <code>main</code>，線上版就會自動更新。</p>`}
+{t:'設定費用保護',time:'約 10 分鐘',body:`
+<ul>
+<li><b>Railway</b>：Workspace 的 <b>Usage</b> 頁面設定用量上限（Hard limit），超過金額服務會自動停止，不會無限扣款。</li>
+<li><b>Cloudflare</b>：帳戶的 <b>Notifications</b> 開啟用量或帳單通知。</li>
+<li><b>Google Cloud</b>：Maps 金鑰限制只能從你的網域使用，並設定預算提醒。</li>
+</ul>
+<p>之後每次 push 到 <code>main</code>，線上版就會自動更新。</p>`}
 ];
 const be=[
 ['NODE_ENV','<code>production</code>','固定值'],
@@ -435,7 +437,7 @@ const words=[
 ['網域（Domain）與 DNS','網域是好記的網址名稱，例如 <code>bloomify.com</code>；DNS 是把這個名稱指到實際主機的設定。'],
 ['CORS','瀏覽器的安全規則：前端要跟不同網址的後端拿資料，後端必須明確允許。'],
 ['Cookie','瀏覽器幫網站記住的小資料。Bloomify 用它記住「你已經登入」。'],
-['Repo 與分支（Branch）','Repo 是 GitHub 上的專案；分支是同一個專案的不同版本線，這次的修改在 <code>deploy/cloudflare-railway</code> 分支。'],
+['Repo 與分支（Branch）','Repo 是 GitHub 上的專案；分支是同一個專案的不同版本線。Bloomify 的線上版跟著 <code>main</code> 分支。'],
 ['R2','Cloudflare 的檔案儲存服務，用來放上傳的圖片。'],
 ['Railway','可以一直執行 Node.js 程式和資料庫的雲端平台。'],
 ['wrangler','Cloudflare 的命令列工具，用來部署到 Cloudflare。']
