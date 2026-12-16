@@ -17,7 +17,7 @@ import { compareHash } from '#db-helpers/password-hash.js'
 // 上傳檔案用使用multer
 import path from 'path'
 import multer from 'multer'
-import { uploadStorage } from '#utils/storage.js'
+import { uploadStorage, imageUploadOptions } from '#utils/storage.js'
 
 // multer的設定值 - START
 // 存放目錄 public/avatar/（正式環境存到 Cloudflare R2，見 utils/storage.js）
@@ -26,7 +26,7 @@ const storage = uploadStorage(
   'avatar',
   (req, file) => req.user.id + path.extname(file.originalname)
 )
-const upload = multer({ storage: storage })
+const upload = multer({ storage: storage, ...imageUploadOptions })
 // multer的設定值 - END
 
 // GET - 得到所有會員資料

@@ -143,6 +143,7 @@ export default function CustomCheckOut() {
         `${BACKEND_URL}/api/custom/submit-order`,
         {
           method: 'POST',
+          credentials: 'include', // 下單需要登入，要帶上登入 cookie
           headers: {
             'Content-Type': 'application/json',
           },

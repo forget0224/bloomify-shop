@@ -24,6 +24,11 @@ extendLog()
 // 部署設定（網址、CORS、cookie）與上傳檔案存放
 import { corsOrigins, cookieOptions, SESSION_SECRET } from '#configs/server.js'
 import { r2Redirect } from '#utils/storage.js'
+import {
+  apiLimiter,
+  uploadLimiter,
+  authLimiter,
+} from '#middlewares/rate-limit.js'
 
 // 建立 Express 應用程式
 const app = express()
@@ -50,8 +55,30 @@ app.use(logger('dev'))
 // 剖析 POST 與 PUT 要求的JSON格式資料
 // app.use(express.json())
 // app.use(express.urlencoded({ extended: false }))
-app.use(express.json({ limit: '50mb' }))
-app.use(express.urlencoded({ limit: '50mb', extended: true }))
+// 請求頻率限制（設定在 middlewares/rate-limit.js），要放在解析請求內容之前
+app.use('/api', apiLimiter)
+app.use(
+  [
+    '/api/custom/submit-order',
+    '/api/users/upload-avatar',
+    '/api/share-members/upload-avatar',
+  ],
+  uploadLimiter
+)
+app.use(
+  [
+    '/api/auth/login',
+    '/api/share-members/login',
+    '/api/share-members/register',
+    '/api/share-google-login',
+    '/api/reset-password/otp',
+  ],
+  authLimiter
+)
+
+// 請求內容上限 10 MB（客製花束下單會帶兩張圖片，單張上限 3 MB）
+app.use(express.json({ limit: '10mb' }))
+app.use(express.urlencoded({ limit: '10mb', extended: true }))
 
 // 剖折 Cookie 標頭與增加至 req.cookies
 app.use(cookieParser())
@@ -59,7 +86,7 @@ app.use(cookieParser())
 app.use(express.static(path.join(__dirname, 'public')))
 // 本機沒有的上傳檔案（存在 R2）轉址過去
 app.use(r2Redirect)
-app.use(bodyParser.json({ limit: '50mb' }))
+app.use(bodyParser.json({ limit: '10mb' }))
 // fileStore的選項 session-cookie使用
 const fileStoreOptions = { logFn: function () {} }
 app.use(
@@ -96,6 +123,14 @@ app.use(function (req, res, next) {
 
 // 錯誤處理函式
 app.use(function (err, req, res, next) {
+  // 上傳檔案超過大小（multer）或請求內容太大（express.json）
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    err.status = 413
+    err.message = '檔案太大，單檔最多 3 MB'
+  } else if (err.type === 'entity.too.large') {
+    err.message = '上傳的內容太大'
+  }
+
   // set locals, only providing error in development
   res.locals.message = err.message
   res.locals.error = req.app.get('env') === 'development' ? err : {}

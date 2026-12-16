@@ -7,6 +7,11 @@ import dotenv from 'dotenv'
 import moment from 'moment'
 import authenticate from '#middlewares/authenticate.js'
 dotenv.config()
+
+// 下單時上傳的花束與卡片圖片：限定格式與大小
+// （請求頻率限制在 app.js 統一設定）
+const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024
 const { MERCHANTID, HASHKEY, HASHIV, EC_HOST } = process.env
 const options = {
   OperationMode: 'Test', //Test or Production
@@ -1400,14 +1405,16 @@ const paymentMethods = {
 const getPaymentId = (methodName) => {
   return paymentMethods[methodName] || null
 }
-router.post('/submit-order', upload.none(), async (req, res) => {
+// 下單：要先登入（authenticate）
+router.post('/submit-order', authenticate, upload.none(), async (req, res) => {
+  // 會員 id 以登入憑證為準，不採用前端傳來的值，避免冒用別人的帳號下單
+  const member_id = req.user.id
   const {
     image_url,
     products,
     bouquet_name,
     delivery_date,
     delivery_time,
-    member_id,
     store_id,
     shipping_id,
     sender_name,
@@ -1428,15 +1435,28 @@ router.post('/submit-order', upload.none(), async (req, res) => {
   } = req.body
 
   const decodeAndSaveImage = async (base64Data, filename) => {
-    const matches = base64Data.match(/^data:([A-Za-z-+/]+);base64,(.+)$/)
+    const matches =
+      typeof base64Data === 'string' &&
+      base64Data.match(/^data:([A-Za-z-+/]+);base64,(.+)$/)
     if (!matches || matches.length !== 3) {
       console.warn(
         'Base64 pattern not fully matched, continuing anyway:',
-        base64Data.slice(0, 100)
+        String(base64Data).slice(0, 100)
       )
       return null
     }
+    // 只接受圖片格式
+    if (!ALLOWED_IMAGE_TYPES.includes(matches[1])) {
+      throw Object.assign(new Error('只接受 PNG、JPG、WebP 圖片'), {
+        status: 400,
+      })
+    }
     const imageBuffer = Buffer.from(matches[2], 'base64')
+    if (imageBuffer.length > MAX_IMAGE_BYTES) {
+      throw Object.assign(new Error('圖片太大，單張最多 3 MB'), {
+        status: 413,
+      })
+    }
     // 存到 public/uploads/（正式環境存到 Cloudflare R2，見 utils/storage.js）
     return await saveUpload(`uploads/${filename}`, imageBuffer, matches[1])
   }
@@ -1505,7 +1525,13 @@ router.post('/submit-order', upload.none(), async (req, res) => {
     })
   } catch (error) {
     console.error('Order Creation Failed:', error)
-    res.status(500).send({ message: 'Failed to place order', error })
+    if (error.status) {
+      // 圖片格式或大小不符
+      return res
+        .status(error.status)
+        .send({ status: 'error', message: error.message })
+    }
+    res.status(500).send({ message: 'Failed to place order' })
   }
 })
 

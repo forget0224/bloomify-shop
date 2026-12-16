@@ -30,7 +30,7 @@ const accessTokenSecret = process.env.ACCESS_TOKEN_SECRET
 // 上傳檔案用使用multer
 import path from 'path'
 import multer from 'multer'
-import { uploadStorage } from '#utils/storage.js'
+import { uploadStorage, imageUploadOptions } from '#utils/storage.js'
 
 // 靜態文件存放目錄
 router.use(express.static('/member/avatar'))
@@ -41,7 +41,7 @@ router.use(express.static('/member/avatar'))
 const storage = uploadStorage('member/avatar', (req, file) => file.originalname)
 
 // 設定 Multer 使用上述的 storage
-const upload = multer({ storage: storage })
+const upload = multer({ storage: storage, ...imageUploadOptions })
 // multer的設定值 - END
 
 // post-login

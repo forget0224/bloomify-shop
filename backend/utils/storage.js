@@ -79,8 +79,16 @@ export function uploadStorage(dir, filename) {
       file.stream.on('data', (c) => chunks.push(c))
       file.stream.on('error', cb)
       file.stream.on('end', async () => {
+        // 超過 limits.fileSize 時串流會被截斷，multer 會回傳錯誤；這裡不要存下不完整的檔案
+        if (file.stream.truncated) {
+          const err = new Error('File too large')
+          err.code = 'LIMIT_FILE_SIZE'
+          return cb(err)
+        }
         try {
-          const name = filename(req, file)
+          // 只取檔名本身，避免 ../ 這類路徑跳出上傳資料夾
+          const name = path.basename(filename(req, file))
+          if (!name || name.startsWith('.')) throw new Error('檔名不合法')
           const buffer = Buffer.concat(chunks)
           const url = await saveUpload(`${dir}/${name}`, buffer, file.mimetype)
           cb(null, { filename: name, path: url, size: buffer.length })
@@ -93,6 +101,22 @@ export function uploadStorage(dir, filename) {
       cb(null)
     },
   }
+}
+
+/**
+ * 上傳圖片的 multer 選項：只收 JPG、PNG、WebP，單檔最多 3 MB，一次一個檔案
+ * 用法：multer({ storage, ...imageUploadOptions })
+ */
+export const imageUploadOptions = {
+  limits: { fileSize: 3 * 1024 * 1024, files: 1 },
+  fileFilter(req, file, cb) {
+    if (['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) {
+      return cb(null, true)
+    }
+    const err = new Error('只接受 JPG、PNG、WebP 圖片')
+    err.status = 400
+    cb(err)
+  },
 }
 
 /**

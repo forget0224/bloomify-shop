@@ -89,6 +89,23 @@
 - **Firebase**（Google 登入）：Authentication → Settings → Authorized domains 加入前端網域。
 - **Google Cloud**：Maps 金鑰的 HTTP referrer 限制加入前端網域。
 
+## 防濫用設定
+
+程式裡已經有的防護（`middlewares/rate-limit.js`、`utils/storage.js`、`app.js`）：
+
+| 項目 | 限制 |
+|---|---|
+| 客製花束下單 `/api/custom/submit-order` | 要先登入；會員 id 以登入憑證為準 |
+| 下單附帶的圖片 | 只收 PNG、JPG、WebP，單張最多 3 MB |
+| 上傳頭像 | 只收 JPG、PNG、WebP，單檔最多 3 MB，檔名不能帶路徑 |
+| 請求內容 | 最多 10 MB（原本 50 MB） |
+| 所有 API | 同一個 IP 每分鐘 300 次 |
+| 下單、上傳頭像 | 同一個 IP 每 10 分鐘 10 次 |
+| 登入、註冊、Google 登入、寄驗證碼 | 同一個 IP 每 15 分鐘 20 次 |
+
+超過頻率上限會回傳 429。要調整次數，改 `middlewares/rate-limit.js`。
+平台那邊另外建議設定：Railway 用量上限（Hard limit）、Cloudflare 用量通知、Google Cloud 預算提醒。
+
 ## 已知限制
 
 - session 仍存成檔案（`sessions/`），只用在 LINE 登入流程的暫存狀態。Railway 重新部署時會清空，
