@@ -25,7 +25,6 @@ yarn-error.log*
 /.temp
 /seeds-tmp
 
-package-lock.json
 yarn.lock
 data/json/faker-users.json
 testotp.js
