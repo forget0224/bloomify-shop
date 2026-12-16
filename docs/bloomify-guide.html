@@ -149,9 +149,9 @@ footer p{margin:.3em 0}
 <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 14l16-7 16 7v22l-16 7-16-7z" fill="#A5D1AE"/><path d="M24 21l16-7v22l-16 7z" fill="#68A392"/><path d="M8 14l16 7v22L8 36z" fill="#DBEDDF"/><circle cx="16" cy="25" r="3" fill="#FF7C7C"/></svg>
 <div><b>R2 圖片儲存</b><span>會員頭像、客製花束圖片</span></div>
 </div>
-<small>網域、HTTPS 也在這裡設定</small>
+<small>訪客只會看到這個網址：bloomify.你的帳號.workers.dev</small>
 </section>
-<div class="arrow"><i>→</i>要資料、登入、付款</div>
+<div class="arrow"><i>→</i>Cloudflare 幫忙轉送登入、訂單、付款請求</div>
 <section class="zone z-rw">
 <h3>Railway</h3>
 <div class="node">
@@ -204,7 +204,9 @@ footer p{margin:.3em 0}
 <tr><td><code>backend/utils/storage.js</code></td><td>新加的。上傳的圖片有設定 R2 就存 R2，沒設定就存在本機</td></tr>
 <tr><td><code>backend/.env.sample</code></td><td>後端所有環境變數的範例。複製成 <code>.env</code> 就是本機設定</td></tr>
 <tr><td><code>backend/DEPLOY.md</code></td><td>後端部署的文字版說明</td></tr>
-<tr><td><code>frontend/configs/index.js</code></td><td>後端網址從 <code>NEXT_PUBLIC_BACKEND_URL</code> 讀取，所有頁面都從這裡拿</td></tr>
+<tr><td><code>frontend/configs/index.js</code></td><td>決定前端去哪裡找後端：正式版用自己的網址，本機開發用 <code>localhost:3005</code></td></tr>
+<tr><td><code>frontend/worker/index.js</code></td><td>新加的。Cloudflare 上的轉送程式，把 <code>/api</code> 等請求轉給 Railway 後端</td></tr>
+<tr><td><code>backend/middlewares/rate-limit.js</code></td><td>新加的。限制每個訪客的請求頻率，防止被大量灌請求</td></tr>
 <tr><td><code>frontend/next.config.js</code></td><td>設定成輸出純靜態網站（<code>output: 'export'</code>）</td></tr>
 <tr><td><code>frontend/public/_redirects</code></td><td>告訴 Cloudflare：<code>/shop/12</code> 這種網址要給哪一頁</td></tr>
 <tr><td><code>frontend/scripts/postbuild-cloudflare.js</code></td><td>build 完自動執行，把動態頁面複製成 Cloudflare 能讀的檔名</td></tr>
@@ -267,9 +269,9 @@ footer p{margin:.3em 0}
 <div class="row"><span>Railway（後端 + MySQL）</span><div class="fill c"><div style="width:100%"></div></div><b>約 US$5 / 月</b></div>
 <div class="row"><span>Cloudflare 前端網站</span><div class="fill"><div style="width:2%"></div></div><b>免費</b></div>
 <div class="row"><span>Cloudflare R2 圖片</span><div class="fill"><div style="width:2%"></div></div><b>免費額度內</b></div>
-<div class="row"><span>自己的網域（選用）</span><div class="fill"><div style="width:20%"></div></div><b>約 US$10 / 年</b></div>
+<div class="row"><span>網域</span><div class="fill"><div style="width:2%"></div></div><b>不需要</b></div>
 </div>
-<p class="meta">Railway 的 Hobby 方案每月約 5 美元，含一定的使用額度；R2 免費額度約 10 GB 儲存空間。網域價格依網域名稱不同。</p>
+<p class="meta">Railway 的 Hobby 方案每月約 5 美元，含一定的使用額度；R2 免費額度約 10 GB 儲存空間。Cloudflare 轉送程式免費方案每天 10 萬次請求，只有 API 請求會算進去，網頁和圖片不算。</p>
 </div>
 </section>
 
@@ -323,7 +325,8 @@ const steps=[
 <li>註冊或登入三個帳號：<a href="https://github.com">GitHub</a>、<a href="https://dash.cloudflare.com">Cloudflare</a>（你已經有）、<a href="https://railway.com">Railway</a>（可以直接用 GitHub 登入）。</li>
 <li>程式碼已經推上 <a href="https://github.com/forget0224/bloomify-shop">forget0224/bloomify-shop</a>，這步不用再做。</li>
 </ol>
-<div class="tip"><b>網域（選用但建議）</b>：如果你有自己的網域並放在 Cloudflare，建議這樣分：前端 <code>bloomify.你的網域</code>、後端 <code>api.bloomify.你的網域</code>、圖片 <code>img.bloomify.你的網域</code>。前後端在同一個網域底下，登入最穩定。沒有網域也可以先用平台給的免費網址。</div>`},
+<div class="tip"><b>不用買網域</b>：網站會用 Cloudflare 免費給的 <code>bloomify.你的帳號.workers.dev</code>。後端在 Railway 的網址只給 Cloudflare 轉送用，訪客看不到，所以 Safari 和 iPhone 也能正常登入。</div>
+<div class="tip"><b>先準備一組「轉送密碼」</b>：用密碼產生器產生一串 32 字以上的亂數，記在安全的地方。第 5 步的 Railway 和第 6 步的 Cloudflare 都要填這組 <code>PROXY_SECRET</code>，兩邊要一模一樣。</div>`},
 {t:'換掉外洩的密碼',warn:1,time:'約 15 分鐘',body:`
 <ol>
 <li><b>Gmail 應用程式密碼</b>：Google 帳戶 → 安全性 → 兩步驟驗證 → 應用程式密碼，刪掉舊的，產生一組新的，記下來給第 5 步用。</li>
@@ -342,7 +345,7 @@ const steps=[
 {t:'在 Cloudflare 建立 R2 圖片儲存空間',time:'約 15 分鐘',body:`
 <ol>
 <li>Cloudflare 後台左側 → <b>R2 物件儲存</b> → <b>建立 bucket</b>，名稱例如 <code>bloomify-uploads</code>。第一次使用需要綁定付款方式，但免費額度內不會收費。</li>
-<li>進入 bucket → <b>設定</b> → <b>公開存取</b>：連接自訂網域（例如 <code>img.bloomify.你的網域</code>），或開啟 <code>r2.dev</code> 公開網址。記下這個網址，就是 <code>R2_PUBLIC_URL</code>。</li>
+<li>進入 bucket → <b>設定</b> → <b>公開存取</b>：開啟 <b>r2.dev</b> 公開網址（有流量限制，作品集等級夠用）。記下這個網址，就是 <code>R2_PUBLIC_URL</code>。</li>
 <li>R2 首頁 → <b>管理 API 權杖</b> → <b>建立 API 權杖</b>：權限選「物件讀取和寫入」，範圍只選這個 bucket。</li>
 <li>記下 <b>存取金鑰 ID</b>、<b>秘密存取金鑰</b>（只會顯示一次）和 <b>帳戶 ID</b>。</li>
 </ol>`},
@@ -351,18 +354,21 @@ const steps=[
 <li>同一個 Railway 專案 → <b>Add Service → GitHub Repo</b> → 選 <code>bloomify-shop</code>。</li>
 <li>服務的 <b>Settings → Source</b>：分支選 <code>main</code>，<b>Root Directory</b> 填 <code>backend</code>（告訴 Railway 後端在哪個資料夾）。</li>
 <li><b>Variables</b> 分頁，照下方「環境變數總表」的後端部分一個個填。資料庫可以用 Railway 的參照，例如 <code>\${{MySQL.MYSQLHOST}}</code>，不用自己複製密碼。</li>
-<li><b>Settings → Networking → Generate Domain</b> 產生網址，例如 <code>bloomify-node-production.up.railway.app</code>。有自己網域的話選 <b>Custom Domain</b> 填 <code>api.bloomify.你的網域</code>，再到 Cloudflare DNS 加一筆 Railway 給你的 CNAME 紀錄，Proxy 狀態設為「僅限 DNS」（灰色雲朵）。</li>
-<li>把這個網址填回 <code>BACKEND_URL</code> 變數。</li>
-<li>到 <b>Deployments</b> 看部署紀錄，出現「資料庫已連線」就成功了。瀏覽器打開 <code>https://後端網址/api/</code> 應該會有回應。</li>
+<li><b>Settings → Networking → Generate Domain</b> 產生網址，例如 <code>bloomify-shop-production.up.railway.app</code>。記下來，第 6 步要填給 Cloudflare。</li>
+<li>還不知道前端網址的變數（<code>FRONTEND_URL</code>、<code>BACKEND_URL</code> 等）先空著，第 6 步完成後再回來填。</li>
+<li>到 <b>Deployments</b> 看部署紀錄，出現「資料庫已連線」就成功了。瀏覽器打開 <code>https://Railway網址/api/</code> 應該會有回應。</li>
 </ol>`},
 {t:'在 Cloudflare 部署前端',time:'約 20 分鐘',body:`
 <ol>
 <li>Cloudflare 後台 → <b>Workers 和 Pages</b> → <b>建立</b> → <b>匯入存放庫</b>，連結 GitHub 後選 <code>bloomify-shop</code>。</li>
 <li>設定：
 <ul><li>Build command：<code>npm run build</code></li><li>Deploy command：<code>npx wrangler deploy</code></li><li>分支：<code>main</code></li><li>Root directory（或 Path）：<code>frontend</code></li></ul></li>
-<li>在 Build 的 <b>Variables</b> 加入 <code>NEXT_PUBLIC_BACKEND_URL</code>（第 5 步的後端網址）和 <code>NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code>。</li>
-<li>部署完成會得到一個 <code>bloomify.xxx.workers.dev</code> 網址。有自己網域的話，到 <b>設定 → 網域和路由</b> 加上 <code>bloomify.你的網域</code>。</li>
-<li>回到 Railway，把前端網址填進後端的 <code>FRONTEND_URL</code>（和 <code>LINE_PAY_RETURN_HOST</code> 等網址變數）。</li>
+<li>在 <b>Build</b> 的 <b>Variables</b> 加入 <code>NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code>。</li>
+<li>部署完成會得到網址 <code>bloomify.你的帳號.workers.dev</code>，這就是網站的正式網址。</li>
+<li>到這個 Worker 的 <b>設定 → 變數和機密</b>（不是 Build 的變數）加入：
+<ul><li><code>BACKEND_ORIGIN</code>（文字）：第 5 步的 Railway 網址，要包含 <code>https://</code></li><li><code>PROXY_SECRET</code>（機密）：第 1 步準備的轉送密碼</li></ul></li>
+<li>回到 Railway，把前端網址填進 <code>FRONTEND_URL</code>、<code>BACKEND_URL</code>、<code>LINE_PAY_RETURN_HOST</code> 和兩個回呼網址。</li>
+<li>打開 <code>https://bloomify.你的帳號.workers.dev/api/</code>，看到跟第 5 步一樣的回應，就代表轉送成功。</li>
 </ol>`},
 {t:'更新外部服務的網址設定',time:'約 15 分鐘',body:`
 <ul>
@@ -391,10 +397,11 @@ const steps=[
 ];
 const be=[
 ['NODE_ENV','<code>production</code>','固定值'],
-['FRONTEND_URL','前端網址，例如 <code>https://bloomify.你的網域</code>','第 6 步'],
-['BACKEND_URL','後端網址，例如 <code>https://api.bloomify.你的網域</code>','第 5 步'],
-['CORS_ORIGINS','其他也要能連後端的前端網址，逗號分隔（可留空）','例如 workers.dev 網址'],
-['COOKIE_SAMESITE','前後端在同一個網域底下填 <code>lax</code>；不同網域留空','看你的網域安排'],
+['FRONTEND_URL','前端網址，例如 <code>https://bloomify.你的帳號.workers.dev</code>','第 6 步'],
+['BACKEND_URL','<b>也填前端網址</b>（訪客都透過前端網址連後端）','第 6 步'],
+['COOKIE_SAMESITE','<code>lax</code>','固定值'],
+['PROXY_SECRET','第 1 步準備的轉送密碼，和 Cloudflare 填一樣','第 1 步'],
+['CORS_ORIGINS','留空','不用填'],
 ['SESSION_SECRET、ACCESS_TOKEN_SECRET、OTP_SECRET','各自一串長亂數（不要一樣）','自己產生，例如用密碼產生器'],
 ['DB_HOST、DB_PORT、DB_USERNAME、DB_PASSWORD、DB_DATABASE','<code>${{MySQL.MYSQLHOST}}</code>、<code>${{MySQL.MYSQLPORT}}</code>、<code>${{MySQL.MYSQLUSER}}</code>、<code>${{MySQL.MYSQLPASSWORD}}</code>、<code>${{MySQL.MYSQLDATABASE}}</code>','Railway 自動帶入'],
 ['R2_ACCOUNT_ID、R2_ACCESS_KEY_ID、R2_SECRET_ACCESS_KEY','R2 的帳戶 ID 和 API 金鑰','第 4 步'],
@@ -411,12 +418,13 @@ const be=[
 ['MERCHANTID、HASHKEY、HASHIV','綠界測試帳號資料','綠界開發者文件的測試帳號']
 ];
 const fe=[
-['NEXT_PUBLIC_BACKEND_URL','後端網址，例如 <code>https://api.bloomify.你的網域</code>（結尾不要加 /）','第 5 步'],
-['NEXT_PUBLIC_GOOGLE_MAPS_API_KEY','Google Maps 金鑰','Google Cloud Console']
+['NEXT_PUBLIC_GOOGLE_MAPS_API_KEY','Google Maps 金鑰（填在 <b>Build</b> 變數）','Google Cloud Console'],
+['BACKEND_ORIGIN','Railway 後端網址，例如 <code>https://bloomify-shop-production.up.railway.app</code>（填在 <b>變數和機密</b>）','第 5 步'],
+['PROXY_SECRET','轉送密碼，和 Railway 填一樣（填在 <b>變數和機密</b>，類型選「機密」）','第 1 步']
 ];
 const faq=[
-['打開網站一直跳到登入頁，或登入後重新整理就被登出',`<ul><li>後端的 <code>FRONTEND_URL</code> 是否和瀏覽器網址列的前端網址完全一樣（https、有沒有 www、結尾不要有 /）。</li><li><code>NODE_ENV</code> 是否設成 <code>production</code>。</li><li>前後端在不同網域時（例如 workers.dev 和 railway.app），Safari 會擋這種跨網站 cookie。解法是用自己的網域，讓前後端都在同一個網域底下，並設 <code>COOKIE_SAMESITE=lax</code>。</li></ul>`],
-['畫面打得開，但商品、課程都是空的',`<ul><li>按 F12 打開開發者工具 → Console，看到 <b>CORS</b> 字樣：後端的 <code>FRONTEND_URL</code> 或 <code>CORS_ORIGINS</code> 沒設對。</li><li>看到 <b>Failed to fetch</b> 或網址還是 <code>localhost:3005</code>：Cloudflare 的 <code>NEXT_PUBLIC_BACKEND_URL</code> 沒設，或設了之後沒有重新部署。</li><li>後端本身掛了：到 Railway 的 Deployments 看紀錄，常見原因是資料庫變數沒設好。</li></ul>`],
+['打開網站一直跳到登入頁，或登入後重新整理就被登出',`<ul><li>後端的 <code>FRONTEND_URL</code> 是否和瀏覽器網址列的前端網址完全一樣（https、有沒有 www、結尾不要有 /）。</li><li><code>NODE_ENV</code> 是否設成 <code>production</code>，<code>COOKIE_SAMESITE</code> 是否設成 <code>lax</code>。</li><li>確認你是用 <code>workers.dev</code> 的網址打開網站，不是直接開 Railway 的網址。</li></ul>`],
+['畫面打得開，但商品、課程都是空的',`<ul><li>打開 <code>https://前端網址/api/</code>：看到「尚未設定 BACKEND_ORIGIN」，代表 Cloudflare 的 <code>BACKEND_ORIGIN</code> 沒設；網頁一直轉圈或出錯，檢查 <code>BACKEND_ORIGIN</code> 有沒有包含 <code>https://</code>、是不是 Railway 的網址。</li><li>按 F12 打開開發者工具 → Network，看到請求打到 <code>localhost:3005</code>：Cloudflare 的 Build 變數多設了 <code>NEXT_PUBLIC_BACKEND_URL</code>，刪掉後重新部署。</li><li>後端本身掛了：到 Railway 的 Deployments 看紀錄，常見原因是資料庫變數沒設好。</li></ul>`],
 ['改了 Cloudflare 的變數，網站沒變',`<p><code>NEXT_PUBLIC_</code> 開頭的變數是在 build 時寫進網站的，改完要到 Cloudflare 的部署頁面按「重試部署」，或 push 一個新的 commit。</p>`],
 ['上傳的頭像重新部署後不見了',`<p>R2 的五個變數（<code>R2_ACCOUNT_ID</code>、<code>R2_ACCESS_KEY_ID</code>、<code>R2_SECRET_ACCESS_KEY</code>、<code>R2_BUCKET</code>、<code>R2_PUBLIC_URL</code>）要全部填好才會啟用 R2，少一個就會存回 Railway 的硬碟，而那裡重新部署就會清空。</p>`],
 ['商品詳細頁（/shop/12）顯示 404',`<p>確認 Cloudflare 的 Build command 是 <code>npm run build</code>，它會在 build 後自動執行 <code>scripts/postbuild-cloudflare.js</code>。在部署紀錄裡應該看得到 <code>shop/[pid].html -&gt; shop/_pid.html</code> 這行。以後新增像 <code>pages/xxx/[id].js</code> 的動態頁面，要記得同時更新這個腳本和 <code>public/_redirects</code>。</p>`],
@@ -435,7 +443,8 @@ const words=[
 ['Build（建置）','把開發用的程式碼轉成瀏覽器能直接執行的檔案。前端 build 完會產生 <code>out/</code> 資料夾。'],
 ['靜態網站','只有 HTML、CSS、JS、圖片檔案的網站，不需要伺服器執行程式，可以放在 Cloudflare 免費提供。'],
 ['網域（Domain）與 DNS','網域是好記的網址名稱，例如 <code>bloomify.com</code>；DNS 是把這個名稱指到實際主機的設定。'],
-['CORS','瀏覽器的安全規則：前端要跟不同網址的後端拿資料，後端必須明確允許。'],
+['CORS','瀏覽器的安全規則：前端要跟不同網址的後端拿資料，後端必須明確允許。Bloomify 透過轉送讓前後端同網址，所以不會遇到。'],
+['轉送（Proxy）','由中間的程式代替瀏覽器去跟後端要資料，再把結果交回來。Bloomify 用 Cloudflare 的 <code>worker/index.js</code> 做這件事。'],
 ['Cookie','瀏覽器幫網站記住的小資料。Bloomify 用它記住「你已經登入」。'],
 ['Repo 與分支（Branch）','Repo 是 GitHub 上的專案；分支是同一個專案的不同版本線。Bloomify 的線上版跟著 <code>main</code> 分支。'],
 ['R2','Cloudflare 的檔案儲存服務，用來放上傳的圖片。'],

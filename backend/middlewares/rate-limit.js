@@ -1,6 +1,26 @@
 // 限制同一個 IP 的請求頻率，避免被大量灌請求（Railway 依用量計費、R2 依儲存量計費）
 // 超過上限會回 429，前端會顯示 message
 import { rateLimit } from 'express-rate-limit'
+import { timingSafeEqual } from 'crypto'
+import 'dotenv/config.js'
+
+// 請求經過 Cloudflare 轉送（frontend/worker/index.js）時，
+// 後端看到的 IP 都是 Cloudflare 的，要改用轉送程式附上的 x-client-ip。
+// 只有帶著正確 PROXY_SECRET 的請求才採信，避免有人自己偽造 IP 繞過限制。
+const PROXY_SECRET = process.env.PROXY_SECRET || ''
+
+const sameSecret = (value) => {
+  if (!PROXY_SECRET || typeof value !== 'string') return false
+  const a = Buffer.from(value)
+  const b = Buffer.from(PROXY_SECRET)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+export const clientIp = (req) => {
+  const forwarded = req.get('x-client-ip')
+  if (forwarded && sameSecret(req.get('x-proxy-secret'))) return forwarded
+  return req.ip
+}
 
 const make = (windowMs, limit, message) =>
   rateLimit({
@@ -8,6 +28,7 @@ const make = (windowMs, limit, message) =>
     limit,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
+    keyGenerator: clientIp,
     message: { status: 'error', message },
   })
 

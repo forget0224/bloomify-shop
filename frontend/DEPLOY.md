@@ -8,8 +8,10 @@
 - `npm run build` 結束後會自動執行 `scripts/postbuild-cloudflare.js`，
   把 `shop/[pid].html` 等動態路由頁面複製成 `shop/_pid.html`。
 - `public/_redirects` 把 `/shop/123`、`/course/7`、`/custom/5` 交給這些頁面，前端再讀網址參數。
-- `wrangler.jsonc` 設定 Cloudflare Workers 只提供 `out/` 的靜態檔案。
-- 後端網址從 `NEXT_PUBLIC_BACKEND_URL` 讀取（`configs/index.js`），**build 時寫入**，改了要重新部署。
+- `wrangler.jsonc` 設定 Cloudflare Workers 提供 `out/` 的靜態檔案；
+  `/api`、`/uploads`、`/avatar`、`/member/avatar` 則交給 `worker/index.js` 轉送到 Railway 後端。
+- 正式版的前端用自己的網址呼叫 `/api/...`（`configs/index.js`），瀏覽器只看到一個網站，Safari / iPhone 也能登入。
+  本機 `npm run dev` 時仍然直接連 `http://localhost:3005`。
 
 ## 方法 A：連結 GitHub 自動部署（建議）
 
@@ -20,10 +22,13 @@
    - Deploy command：`npx wrangler deploy`
    - Production branch：`main`
    - Root directory（或 Path）：`frontend`
-4. **Build variables** 加入：
-   - `NEXT_PUBLIC_BACKEND_URL` = 後端網址，例如 `https://api.bloomify.example.com`
+4. **Build variables**（build 時用）加入：
    - `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` = Google Maps 金鑰
-5. 部署完成後到 **Settings → Domains & Routes** 加上自訂網域，例如 `bloomify.example.com`。
+5. 部署完成後到 Worker 的 **Settings → Variables and Secrets**（執行時用）加入：
+   - `BACKEND_ORIGIN`（文字）= Railway 後端網址，例如 `https://bloomify-shop-production.up.railway.app`
+   - `PROXY_SECRET`（Secret）= 和 Railway 後端的 `PROXY_SECRET` 一樣的長亂數
+6. 前端網址是 `https://bloomify.<你的帳號>.workers.dev`，填回 Railway 後端的 `FRONTEND_URL` 和 `BACKEND_URL`。
+7. 打開 `https://<前端網址>/api/`，看到後端的回應就代表轉送正常。
 
 ## 方法 B：從自己電腦部署
 
@@ -40,10 +45,14 @@ npx wrangler deploy
 
 ## 本機預覽正式版
 
+先在另一個終端機啟動後端（`backend/` 執行 `npm run dev`），再：
+
 ```bash
 npm run build
-npx wrangler dev
+npx wrangler dev --var BACKEND_ORIGIN:http://localhost:3005 --var PROXY_SECRET:local-test
 ```
+
+打開 `http://localhost:8787`。
 
 ## 新增動態路由時
 

@@ -7,14 +7,21 @@
 | 後端 Express | Railway | `backend/` |
 | 資料庫 MySQL | Railway MySQL | 匯入 SQL 檔 |
 
-建議用自己的網域，前後端放同一個網域的子網域，例如：
+### 沒有自己的網域：由 Cloudflare 轉送後端請求
 
-- 前端：`https://bloomify.example.com`
-- 後端：`https://api.bloomify.example.com`
-- 圖片：`https://img.bloomify.example.com`（R2 自訂網域）
+```
+訪客瀏覽器 ──> https://bloomify.<你的帳號>.workers.dev （Cloudflare，唯一對外網址）
+                 ├─ 網頁、JS、圖片      → 直接由 Cloudflare 提供
+                 └─ /api、/uploads、/avatar、/member/avatar
+                                         → frontend/worker/index.js 轉送
+                                         → https://xxx.up.railway.app （Railway 後端）
+```
 
-這樣 cookie 屬於同一個網站，登入最穩定（Safari 會擋不同網站之間的 cookie）。
-沒有網域也可以先用 `*.workers.dev` 與 `*.up.railway.app`，但 Safari 可能登不進去。
+前端和後端在不同網址時，Safari / iPhone 會擋掉登入 cookie。
+所以訪客只連前端的網址，後端請求由 Cloudflare 轉給 Railway，瀏覽器只看到一個網站，所有瀏覽器都能登入。
+轉送程式會附上訪客真正的 IP 和 `PROXY_SECRET`，讓後端的請求頻率限制以訪客為單位計算。
+
+以後買了網域，這個架構照用，只要在 Cloudflare 加上自訂網域，再把下面的 `FRONTEND_URL`、`BACKEND_URL` 改成新網址。
 
 ---
 
@@ -44,7 +51,7 @@
 ## 2. 圖片儲存（Cloudflare R2）
 
 1. Cloudflare 後台 → **R2** → 建立 bucket，例如 `bloomify-uploads`。
-2. bucket 設定 → **Public access**：連接自訂網域（例如 `img.bloomify.example.com`），或先開啟 `r2.dev` 公開網址。
+2. bucket 設定 → **Public access** → 開啟 **r2.dev** 公開網址（沒有網域時用這個；有流量限制，作品集等級夠用），記下網址當作 `R2_PUBLIC_URL`。
 3. R2 → **Manage API tokens** → 建立權限為 **Object Read & Write**、限定這個 bucket 的 token，記下 Access Key ID、Secret Access Key 和 Account ID。
 
 上傳的檔案會存到 R2，資料庫裡仍記錄 `/uploads/xxx.png` 這種路徑；
@@ -55,29 +62,32 @@
 1. Railway 專案 → **Add Service → GitHub Repo** → 選 `forget0224/bloomify-shop`，分支 `main`。
 2. 服務的 **Settings → Source → Root Directory** 填 `backend`（repo 裡同時有前後端，要告訴 Railway 後端在哪個資料夾）。
 3. Railway 會自動執行 `npm install` 與 `npm start`。
-4. **Settings → Networking**：產生網址，或設定自訂網域 `api.bloomify.example.com`（到 Cloudflare DNS 加一筆 CNAME 指向 Railway 給的位址，**Proxy 狀態設為 DNS only**）。
+4. **Settings → Networking → Generate Domain** 產生網址，例如 `https://bloomify-shop-production.up.railway.app`。
+   這個網址只給 Cloudflare 轉送程式用（填在前端的 `BACKEND_ORIGIN`），不用給訪客。
 5. **Variables** 設定以下變數：
 
 | 變數 | 值 |
 |---|---|
 | `NODE_ENV` | `production` |
-| `FRONTEND_URL` | 前端網址，例如 `https://bloomify.example.com` |
-| `BACKEND_URL` | 後端網址，例如 `https://api.bloomify.example.com` |
-| `CORS_ORIGINS` | 其他前端網址（例如 `https://bloomify.xxx.workers.dev`），逗號分隔，可留空 |
-| `COOKIE_SAMESITE` | 前後端同網域子網域填 `lax`；不同網域留空 |
+| `FRONTEND_URL` | 前端網址，例如 `https://bloomify.xxx.workers.dev` |
+| `BACKEND_URL` | **也填前端網址**（訪客透過前端網址連後端，綠界付款通知、頭像網址都用它） |
+| `CORS_ORIGINS` | 留空 |
+| `COOKIE_SAMESITE` | `lax` |
+| `PROXY_SECRET` | 一串長亂數，和 Cloudflare 的 `PROXY_SECRET` 填一樣的值 |
 | `SESSION_SECRET` / `ACCESS_TOKEN_SECRET` / `OTP_SECRET` | 各自填一組長亂數 |
 | `DB_HOST` / `DB_PORT` / `DB_USERNAME` / `DB_PASSWORD` / `DB_DATABASE` | 用 Railway 的參照：`${{MySQL.MYSQLHOST}}`、`${{MySQL.MYSQLPORT}}`、`${{MySQL.MYSQLUSER}}`、`${{MySQL.MYSQLPASSWORD}}`、`${{MySQL.MYSQLDATABASE}}` |
 | `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` / `R2_PUBLIC_URL` | 第 2 步取得的值 |
 | `SMTP_TO_EMAIL` / `SMTP_TO_PASSWORD` | Gmail 與新的應用程式密碼 |
 | `LINE_CHANNEL_ID` / `LINE_CHANNEL_SECRET` | LINE Login |
-| `LINE_LOGIN_CALLBACK_URL` | `https://bloomify.example.com/test/user/line-login` |
-| `SHIP_711_STORE_CALLBACK_URL` | `https://bloomify.example.com/shop/ship-test/callback` |
+| `LINE_LOGIN_CALLBACK_URL` | `https://bloomify.xxx.workers.dev/test/user/line-login` |
+| `SHIP_711_STORE_CALLBACK_URL` | `https://bloomify.xxx.workers.dev/shop/ship-test/callback` |
 | `LINE_PAY_CHANNEL_ID` / `LINE_PAY_CHANNEL_SECRET` / `LINE_PAY_VERSION` / `LINE_PAY_SITE` | LINE Pay（沙盒） |
 | `LINE_PAY_RETURN_HOST` | 前端網址 |
 | `REACT_REDIRECT_CONFIRM_URL` / `REACT_REDIRECT_CANCEL_URL` | 同 `.env.sample` |
 | `MERCHANTID` / `HASHKEY` / `HASHIV` | 綠界測試帳號 |
 
-完整清單見 `.env.sample`。設定好後打開 `https://<後端網址>/api/` 確認有回應。
+完整清單見 `.env.sample`。設定好後打開 `https://<Railway 網址>/api/` 確認有回應。
+前端部署好之後，打開 `https://<前端網址>/api/` 應該得到一樣的回應，代表轉送正常。
 
 ## 4. 前端（Cloudflare）
 

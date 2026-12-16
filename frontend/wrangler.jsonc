@@ -1,13 +1,26 @@
-// Cloudflare Workers 靜態資源設定
+// Cloudflare Workers 設定
 // 部署前先 `npm run build` 產生 out/，再 `npx wrangler deploy`
 // （或在 Cloudflare 後台連結 GitHub，由 Cloudflare 自動 build 與部署）
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "bloomify",
-  "compatibility_date": "2026-12-17",
+  "compatibility_date": "2026-12-01",
+  // 轉送後端請求的程式，見 worker/index.js
+  "main": "./worker/index.js",
   "assets": {
     "directory": "./out",
+    "binding": "ASSETS",
     // 找不到的網址回傳 out/404.html
-    "not_found_handling": "404-page"
-  }
+    "not_found_handling": "404-page",
+    // 只有這些路徑會先經過 worker/index.js 轉給後端，其餘直接提供靜態檔案
+    "run_worker_first": [
+      "/api",
+      "/api/*",
+      "/uploads/*",
+      "/avatar/*",
+      "/member/avatar/*"
+    ]
+  },
+  // 保留在 Cloudflare 後台設定的變數（BACKEND_ORIGIN、PROXY_SECRET），部署時不要清掉
+  "keep_vars": true
 }
