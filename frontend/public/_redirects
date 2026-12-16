@@ -1,0 +1,14 @@
+# Cloudflare 靜態資源轉址規則（next build 會複製到 out/_redirects）
+# 動態路由在靜態輸出時只會產生一個 [xxx].html，
+# 這裡把 /shop/123 等網址交給那一頁，再由前端讀取網址參數。
+
+# 同一層的固定頁面要放在動態規則前面
+/course/search  /course/search  200
+/custom/custom  /custom/custom  200
+/custom/detail  /custom/detail  200
+/custom/list    /custom/list    200
+
+# 動態路由
+/shop/:pid    /shop/_pid     200
+/course/:cid  /course/_cid   200
+/custom/:tid  /custom/_tid   200

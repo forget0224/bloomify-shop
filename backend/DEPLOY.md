@@ -1,0 +1,96 @@
+# Bloomify 部署說明（Cloudflare + Railway）
+
+| 部分 | 放在哪 | 專案 |
+|---|---|---|
+| 前端 Next.js（靜態輸出） | Cloudflare Workers 靜態資源 | `frontend/`（GitHub：`next-react-nextUI`） |
+| 上傳的圖片 | Cloudflare R2 | （後端寫入） |
+| 後端 Express | Railway | `backend/`（本專案，GitHub：`Bloomify-node`） |
+| 資料庫 MySQL | Railway MySQL | 匯入 SQL 檔 |
+
+建議用自己的網域，前後端放同一個網域的子網域，例如：
+
+- 前端：`https://bloomify.example.com`
+- 後端：`https://api.bloomify.example.com`
+- 圖片：`https://img.bloomify.example.com`（R2 自訂網域）
+
+這樣 cookie 屬於同一個網站，登入最穩定（Safari 會擋不同網站之間的 cookie）。
+沒有網域也可以先用 `*.workers.dev` 與 `*.up.railway.app`，但 Safari 可能登不進去。
+
+---
+
+## 0. 先處理外洩的密鑰
+
+舊版 `.env.sample` 有真實的 Gmail 應用程式密碼、LINE、LINE Pay、綠界金鑰，而且已經推上 GitHub。
+這次已改成空白範例，但 **git 歷史紀錄裡還在**。如果 repo 是公開的：
+
+1. 到 Google 帳戶 → 安全性 → 應用程式密碼，撤銷舊的那組，產生新的。
+2. LINE Login / LINE Pay 的 Channel Secret 到 LINE Developers 後台重新產生。
+3. 綠界目前是公開測試帳號，可以不用處理。
+
+---
+
+## 1. 資料庫（Railway MySQL）
+
+1. 到 Railway 建立新專案 → **Add Service → Database → MySQL**。
+2. 從本機 XAMPP / phpMyAdmin 匯出最新的 `bloomify` 資料庫（`../database/bloomify.sql` 是 2024-04-16 的版本，可能不是最新）。
+3. 在 MySQL 服務的 **Connect** 分頁取得公開連線資訊，用 MySQL Workbench、DBeaver 或指令匯入：
+
+   ```bash
+   mysql -h <主機> -P <埠號> -u root -p railway < bloomify.sql
+   ```
+
+   （Railway 預設資料庫名稱是 `railway`，後面的 `DB_DATABASE` 就填 `railway`。）
+
+## 2. 圖片儲存（Cloudflare R2）
+
+1. Cloudflare 後台 → **R2** → 建立 bucket，例如 `bloomify-uploads`。
+2. bucket 設定 → **Public access**：連接自訂網域（例如 `img.bloomify.example.com`），或先開啟 `r2.dev` 公開網址。
+3. R2 → **Manage API tokens** → 建立權限為 **Object Read & Write**、限定這個 bucket 的 token，記下 Access Key ID、Secret Access Key 和 Account ID。
+
+上傳的檔案會存到 R2，資料庫裡仍記錄 `/uploads/xxx.png` 這種路徑；
+後端收到這些路徑時，本機沒有檔案就轉址到 R2（見 `utils/storage.js`）。
+
+## 3. 後端（Railway）
+
+1. 先把這個分支推上 GitHub。
+2. Railway 專案 → **Add Service → GitHub Repo** → 選 GitHub 上的 `Bloomify-node`，分支選 `deploy/cloudflare-railway`（或合併後的 `main`）。
+3. Railway 會自動執行 `npm install` 與 `npm start`。
+4. **Settings → Networking**：產生網址，或設定自訂網域 `api.bloomify.example.com`（到 Cloudflare DNS 加一筆 CNAME 指向 Railway 給的位址，**Proxy 狀態設為 DNS only**）。
+5. **Variables** 設定以下變數：
+
+| 變數 | 值 |
+|---|---|
+| `NODE_ENV` | `production` |
+| `FRONTEND_URL` | 前端網址，例如 `https://bloomify.example.com` |
+| `BACKEND_URL` | 後端網址，例如 `https://api.bloomify.example.com` |
+| `CORS_ORIGINS` | 其他前端網址（例如 `https://bloomify.xxx.workers.dev`），逗號分隔，可留空 |
+| `COOKIE_SAMESITE` | 前後端同網域子網域填 `lax`；不同網域留空 |
+| `SESSION_SECRET` / `ACCESS_TOKEN_SECRET` / `OTP_SECRET` | 各自填一組長亂數 |
+| `DB_HOST` / `DB_PORT` / `DB_USERNAME` / `DB_PASSWORD` / `DB_DATABASE` | 用 Railway 的參照：`${{MySQL.MYSQLHOST}}`、`${{MySQL.MYSQLPORT}}`、`${{MySQL.MYSQLUSER}}`、`${{MySQL.MYSQLPASSWORD}}`、`${{MySQL.MYSQLDATABASE}}` |
+| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` / `R2_PUBLIC_URL` | 第 2 步取得的值 |
+| `SMTP_TO_EMAIL` / `SMTP_TO_PASSWORD` | Gmail 與新的應用程式密碼 |
+| `LINE_CHANNEL_ID` / `LINE_CHANNEL_SECRET` | LINE Login |
+| `LINE_LOGIN_CALLBACK_URL` | `https://bloomify.example.com/test/user/line-login` |
+| `SHIP_711_STORE_CALLBACK_URL` | `https://bloomify.example.com/shop/ship-test/callback` |
+| `LINE_PAY_CHANNEL_ID` / `LINE_PAY_CHANNEL_SECRET` / `LINE_PAY_VERSION` / `LINE_PAY_SITE` | LINE Pay（沙盒） |
+| `LINE_PAY_RETURN_HOST` | 前端網址 |
+| `REACT_REDIRECT_CONFIRM_URL` / `REACT_REDIRECT_CANCEL_URL` | 同 `.env.sample` |
+| `MERCHANTID` / `HASHKEY` / `HASHIV` | 綠界測試帳號 |
+
+完整清單見 `.env.sample`。設定好後打開 `https://<後端網址>/api/` 確認有回應。
+
+## 4. 前端（Cloudflare）
+
+見 `../frontend/DEPLOY.md`。
+
+## 5. 外部服務後台要更新的網址
+
+- **LINE Developers**：LINE Login 的 Callback URL 改成正式前端網址。
+- **Firebase**（Google 登入）：Authentication → Settings → Authorized domains 加入前端網域。
+- **Google Cloud**：Maps 金鑰的 HTTP referrer 限制加入前端網域。
+
+## 已知限制
+
+- session 仍存成檔案（`sessions/`），只用在 LINE 登入流程的暫存狀態。Railway 重新部署時會清空，
+  只會影響當下正在進行 LINE 登入的人；不要把後端開成多個副本。
+- 後端 `public/` 裡原本的靜態圖片會跟著程式一起部署，不需要搬到 R2。

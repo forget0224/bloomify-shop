@@ -1,0 +1,13 @@
+// Cloudflare Workers 靜態資源設定
+// 部署前先 `npm run build` 產生 out/，再 `npx wrangler deploy`
+// （或在 Cloudflare 後台連結 GitHub，由 Cloudflare 自動 build 與部署）
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "bloomify",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./out",
+    // 找不到的網址回傳 out/404.html
+    "not_found_handling": "404-page"
+  }
+}

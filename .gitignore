@@ -1,0 +1,22 @@
+# ===== 密鑰：只留在本機，不上傳 =====
+.env
+.env.*
+!.env.sample
+
+# ===== 資料庫匯出檔：含會員資料，不公開 =====
+/database/
+
+# ===== 套件與建置產物 =====
+node_modules/
+.next/
+out/
+.wrangler/
+
+# ===== 後端執行時產生的資料 =====
+/backend/sessions/*
+!/backend/sessions/.gitkeep
+
+# ===== 系統檔 =====
+.DS_Store
+Thumbs.db
+*.log

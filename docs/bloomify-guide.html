@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloomify 部署指南</title>
+<meta name="claude:search" content="給初學者的 Bloomify 花店網站專案說明與部署教學。用圖解說明前端、後端、資料庫與圖片儲存分別放在 Cloudflare 與 Railway，並列出逐步部署清單、環境變數總表、名詞解釋與常見問題。綠色與珊瑚色的花店風格說明文件，可勾選完成進度。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121715);--ink:light-dark(#272727,#ecf1ee);--soft:light-dark(#5b6360,#a9b5b0);
+--sage:#68A392;--sage2:light-dark(#DBEDDF,#1d2b26);--sage3:light-dark(#F6FBF7,#18211e);
+--blush:light-dark(#FFEBE7,#2a1e1c);--coral:#FF7C7C;--coralInk:light-dark(#c94848,#ff9a9a);
+--line:light-dark(#e4e4e4,#2b3430);--card:light-dark(#ffffff,#18201d);--code:light-dark(#f4f6f5,#0d1210)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Noto Serif TC","Songti TC",serif;line-height:1.15;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,36px)}
+h3{font-size:20px;margin-top:1.4em}
+p,li{max-width:70ch}
+a{color:var(--coralInk)}
+.band{padding-block:clamp(32px,5vw,72px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--sage3)}
+.lead{font-size:18px;color:var(--soft);max-width:60ch}
+.tldr{display:flex;flex-wrap:wrap;gap:8px 16px;margin:20px 0 0;padding:0;list-style:none}
+.tldr li{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:15px}
+.tldr b{color:var(--sage)}
+/* 架構圖 */
+.arch{display:grid;grid-template-columns:minmax(0,.8fr) auto minmax(0,1.4fr) auto minmax(0,1.4fr);align-items:stretch;gap:12px;margin-top:32px}
+.zone{border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.zone>h3{margin:0;font-size:19px;display:flex;align-items:center;gap:8px}
+.z-user{background:var(--card);border:2px dashed var(--line)}
+.z-cf{background:var(--sage);color:#fff}
+.z-rw{background:var(--blush);border:2px solid var(--coral)}
+.node{background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.node svg{flex:none;width:44px;height:44px}
+.node b{display:block;font-size:16px}
+.node span{font-size:14px;color:var(--soft);line-height:1.45;display:block}
+.zone small{font-size:13px;opacity:.9}
+.arrow{display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:13px;color:var(--soft);text-align:center;gap:4px}
+.arrow i{font-style:normal;font-size:26px;color:var(--coral);line-height:1}
+@media(max-width:860px){.arch{grid-template-columns:minmax(0,1fr)}.arrow{flex-direction:row}.arrow i{transform:rotate(90deg)}}
+/* 導覽 */
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-block:1px solid var(--line);background:var(--bg);white-space:nowrap}
+nav.scroll a{color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:999px;font-size:15px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--sage2)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}
+/* 比喻 */
+.analogy{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin-top:24px}
+.an{border-radius:18px;padding:20px;background:var(--sage3);border:1px solid var(--line)}
+.an em{font-style:normal;display:inline-block;background:var(--sage);color:#fff;border-radius:8px;padding:2px 10px;font-size:14px;margin-bottom:8px}
+.an.r em{background:var(--coral)}
+.an h3{margin:.2em 0 .3em}
+.an p{margin:0;color:var(--soft);font-size:15px}
+/* 表格 */
+.tbl{overflow-x:auto;margin-top:16px;border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--sage3);font-weight:700;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td code,li code,p code{background:var(--code);padding:1px 6px;border-radius:6px;font-size:.92em}
+/* 改了什麼 */
+.changes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:20px}
+.ch{border-top:4px solid var(--sage);padding:16px 0 0}
+.ch h3{margin:0 0 .3em;font-size:18px}
+.ch p{margin:.2em 0;font-size:15px}
+.ch .why{color:var(--soft)}
+/* 步驟 */
+.prog{display:flex;align-items:center;gap:14px;margin:16px 0 8px;flex-wrap:wrap}
+.bar{flex:1 1 220px;height:12px;background:var(--sage2);border-radius:999px;overflow:hidden}
+.bar div{height:100%;width:0;background:var(--sage);transition:width .3s}
+.steps{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:16px}
+.step{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.step.done{background:var(--sage3);border-color:var(--sage)}
+.num{width:44px;height:44px;border-radius:50%;background:var(--sage);color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px}
+.step.warn .num{background:var(--coral)}
+.step h3{margin:6px 0 .4em;font-size:20px}
+.step ol,.step ul{padding-left:1.3em;margin:.4em 0}
+.step li{margin:.25em 0}
+.meta{font-size:14px;color:var(--soft);margin:0 0 .4em}
+.check{display:inline-flex;align-items:center;gap:10px;margin-top:10px;min-height:44px;cursor:pointer;font-weight:500}
+.check input{width:22px;height:22px;accent-color:var(--sage)}
+.tip{background:var(--blush);border-radius:12px;padding:10px 14px;margin:10px 0;font-size:15px}
+.tip b{color:var(--coralInk)}
+/* 程式碼 */
+.code{position:relative;margin:10px 0}
+.code pre{background:var(--code);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0;font:14px/1.6 ui-monospace,Consolas,monospace}
+.copy{position:absolute;top:6px;right:6px;min-height:36px;padding:4px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:13px inherit;cursor:pointer}
+.copy:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+/* 辭典 */
+.glossary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:0 32px;margin-top:16px}
+.glossary div{border-bottom:1px solid var(--line);padding:14px 0}
+.glossary dt{font-weight:700;font-size:17px}
+.glossary dd{margin:4px 0 0;color:var(--soft);font-size:15px}
+/* FAQ */
+details{border:1px solid var(--line);border-radius:14px;padding:4px 18px;margin:10px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+details p,details ul{font-size:15px}
+.cost{display:grid;gap:10px;margin-top:16px}
+.cost .row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:12px;align-items:center;font-size:15px}
+.cost .fill{height:14px;border-radius:999px;background:var(--sage2);overflow:hidden}
+.cost .fill div{height:100%;background:var(--sage)}
+.cost .fill.c div{background:var(--coral)}
+footer{background:var(--sage);color:#fff}
+footer p{margin:.3em 0}
+.alt{background:var(--sage3)}
+.warnband{background:var(--blush)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:calc(8em + 14px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}.cost .row{grid-template-columns:minmax(0,1fr) auto}.cost .fill{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+<div class="wrap">
+<h1>Bloomify 部署指南</h1>
+<p class="lead">Bloomify 是一個花店網站：線上商城、花藝課程、客製花束。要讓別人用網址就能打開它，需要把網站拆成三塊，分別放上 Cloudflare 和 Railway。這份文件說明每一塊是什麼、怎麼放上去，照著下面的步驟一步步做就可以。</p>
+<ul class="tldr">
+<li><b>網站畫面</b> → Cloudflare</li>
+<li><b>上傳的圖片</b> → Cloudflare R2</li>
+<li><b>後端 + 資料庫</b> → Railway</li>
+<li><b>程式碼</b> → 已改好，在 <code>deploy/cloudflare-railway</code> 分支</li>
+</ul>
+
+<div class="arch" aria-label="Bloomify 上線後的架構圖">
+<section class="zone z-user">
+<h3>訪客</h3>
+<div class="node">
+<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="36" height="24" rx="3" fill="#394A54"/><rect x="9" y="12" width="30" height="18" rx="1.5" fill="#DBEDDF"/><circle cx="20" cy="21" r="4" fill="#FF7C7C"/><circle cx="27" cy="20" r="3" fill="#FFC1B4"/><path d="M22 25c2 3 4 4 6 4" stroke="#68A392" stroke-width="2" fill="none"/><path d="M3 36h42l-3 4H6z" fill="#272727"/></svg>
+<div><b>瀏覽器</b><span>手機或電腦打開<br>bloomify 的網址</span></div>
+</div>
+</section>
+<div class="arrow"><i>→</i>打開網頁</div>
+<section class="zone z-cf">
+<h3>Cloudflare</h3>
+<div class="node">
+<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="6" width="32" height="36" rx="4" fill="#F6FBF7" stroke="#68A392" stroke-width="2"/><rect x="12" y="11" width="24" height="10" rx="2" fill="#FFC1B4"/><rect x="12" y="25" width="16" height="3" rx="1.5" fill="#68A392"/><rect x="12" y="31" width="22" height="3" rx="1.5" fill="#A5D1AE"/><circle cx="20" cy="16" r="3" fill="#FF7C7C"/></svg>
+<div><b>前端網站</b><span>所有頁面、按鈕、樣式<br>（<code>frontend/</code>）</span></div>
+</div>
+<div class="node">
+<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 14l16-7 16 7v22l-16 7-16-7z" fill="#A5D1AE"/><path d="M24 21l16-7v22l-16 7z" fill="#68A392"/><path d="M8 14l16 7v22L8 36z" fill="#DBEDDF"/><circle cx="16" cy="25" r="3" fill="#FF7C7C"/></svg>
+<div><b>R2 圖片儲存</b><span>會員頭像、客製花束圖片</span></div>
+</div>
+<small>網域、HTTPS 也在這裡設定</small>
+</section>
+<div class="arrow"><i>→</i>要資料、登入、付款</div>
+<section class="zone z-rw">
+<h3>Railway</h3>
+<div class="node">
+<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="8" width="32" height="10" rx="3" fill="#394A54"/><rect x="8" y="20" width="32" height="10" rx="3" fill="#394A54"/><rect x="8" y="32" width="32" height="10" rx="3" fill="#394A54"/><circle cx="14" cy="13" r="2" fill="#68A392"/><circle cx="14" cy="25" r="2" fill="#68A392"/><circle cx="14" cy="37" r="2" fill="#FF7C7C"/></svg>
+<div><b>後端 API</b><span>登入、購物車、訂單、寄信<br>（<code>backend/</code>）</span></div>
+</div>
+<div class="node">
+<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="11" rx="15" ry="5" fill="#FFC1B4"/><path d="M9 11v26c0 3 7 5 15 5s15-2 15-5V11c0 3-7 5-15 5S9 14 9 11z" fill="#FF7C7C"/><path d="M9 20c0 3 7 5 15 5s15-2 15-5M9 29c0 3 7 5 15 5s15-2 15-5" stroke="#FFEBE7" stroke-width="2" fill="none"/></svg>
+<div><b>MySQL 資料庫</b><span>商品、會員、訂單資料<br>（從 <code>database/</code> 匯入）</span></div>
+</div>
+</section>
+</div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="章節">
+<a href="#basics">什麼是部署</a><a href="#project">專案組成</a><a href="#changes">改了什麼</a><a href="#steps">部署步驟</a><a href="#vars">環境變數</a><a href="#cost">費用</a><a href="#faq">常見問題</a><a href="#words">名詞解釋</a><a href="#local">本機開發</a>
+</nav>
+
+<section class="band" id="basics">
+<div class="wrap">
+<h2>部署就是把網站從你的電腦搬到網路上一直開著的電腦</h2>
+<p>現在 Bloomify 只在你的電腦上跑：網址是 <code>localhost</code>，只有你自己看得到，電腦關機就沒了。「部署」就是把它放到雲端服務商的電腦上，給它一個公開網址，讓任何人隨時都能打開。</p>
+<p>用花店來比喻，Bloomify 有四個部分，各自需要不同的地方放：</p>
+<div class="analogy">
+<div class="an"><em>Cloudflare</em><h3>前端 = 店面</h3><p>客人看到的櫥窗、商品陳列、按鈕。它只負責「長什麼樣子」，本身不記任何資料。</p></div>
+<div class="an r"><em>Railway</em><h3>後端 = 櫃台店員</h3><p>客人要登入、下訂單、付款時，店面會去問櫃台。櫃台要一直有人在，所以需要一台一直開著的主機。</p></div>
+<div class="an r"><em>Railway</em><h3>資料庫 = 帳本</h3><p>商品清單、會員、訂單都記在這裡。只有櫃台（後端）會去翻帳本，客人碰不到。</p></div>
+<div class="an"><em>Cloudflare R2</em><h3>R2 = 相片倉庫</h3><p>會員上傳的頭像、客製花束的圖片放在這裡。後端每次重新部署都會清空自己的硬碟，所以照片要另外存。</p></div>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="project">
+<div class="wrap">
+<h2>Bloomify 在你電腦上分成三個資料夾</h2>
+<p>位置在 <code>C:\Projects\02_作品集\Bloomify\</code>。前端和後端是兩個獨立的 git repo，要分別 commit 和 push；GitHub 上的 repo 名稱沒有改。</p>
+<div class="tbl"><table class="stack">
+<thead><tr><th>資料夾</th><th>是什麼</th><th>用的技術</th><th>GitHub repo</th><th>放到哪</th></tr></thead>
+<tbody>
+<tr><td><code>frontend/</code></td><td>網站畫面</td><td>Next.js 14、React、NextUI、Tailwind</td><td><code>next-react-nextUI</code></td><td>Cloudflare</td></tr>
+<tr><td><code>backend/</code></td><td>API 伺服器</td><td>Node.js、Express、Sequelize</td><td><code>Bloomify-node</code></td><td>Railway</td></tr>
+<tr><td><code>database/</code></td><td>資料庫匯出檔</td><td>MySQL / MariaDB 的 .sql</td><td>（沒有 git）</td><td>匯入 Railway MySQL</td></tr>
+</tbody></table></div>
+<h3>每個資料夾裡重要的檔案</h3>
+<div class="tbl"><table class="stack">
+<thead><tr><th>檔案</th><th>做什麼用</th></tr></thead>
+<tbody>
+<tr><td><code>backend/configs/server.js</code></td><td>新加的。集中管理前端網址、後端網址、CORS、cookie 設定，全部從環境變數讀取</td></tr>
+<tr><td><code>backend/utils/storage.js</code></td><td>新加的。上傳的圖片有設定 R2 就存 R2，沒設定就存在本機</td></tr>
+<tr><td><code>backend/.env.sample</code></td><td>後端所有環境變數的範例。複製成 <code>.env</code> 就是本機設定</td></tr>
+<tr><td><code>backend/DEPLOY.md</code></td><td>後端部署的文字版說明</td></tr>
+<tr><td><code>frontend/configs/index.js</code></td><td>後端網址從 <code>NEXT_PUBLIC_BACKEND_URL</code> 讀取，所有頁面都從這裡拿</td></tr>
+<tr><td><code>frontend/next.config.js</code></td><td>設定成輸出純靜態網站（<code>output: 'export'</code>）</td></tr>
+<tr><td><code>frontend/public/_redirects</code></td><td>告訴 Cloudflare：<code>/shop/12</code> 這種網址要給哪一頁</td></tr>
+<tr><td><code>frontend/scripts/postbuild-cloudflare.js</code></td><td>build 完自動執行，把動態頁面複製成 Cloudflare 能讀的檔名</td></tr>
+<tr><td><code>frontend/wrangler.jsonc</code></td><td>Cloudflare 的部署設定</td></tr>
+</tbody></table></div>
+</div>
+</section>
+
+<section class="band" id="changes">
+<div class="wrap">
+<h2>為了上線，程式碼改了五件事</h2>
+<p>原本的程式是假設「前後端都在同一台電腦」寫的，上線後它們在不同地方，所以要改。這些已經改好了，你不用動手，但知道原因比較好除錯。</p>
+<div class="changes">
+<div class="ch"><h3>1. 網址不再寫死</h3><p>前端 45 個檔案、75 處寫著 <code>http://localhost:3005</code>，後端也有寫死的 <code>localhost:3000</code>。現在全部改成讀環境變數。</p><p class="why">上線後後端網址會變成像 <code>https://api.xxx.com</code>，寫死就連不到。</p></div>
+<div class="ch"><h3>2. 允許前端連到後端（CORS）</h3><p>後端原本只接受 <code>localhost:3000</code> 來的請求，現在會加上 <code>FRONTEND_URL</code> 設定的正式網址。</p><p class="why">瀏覽器的安全規則：後端沒點頭，前端就拿不到資料。</p></div>
+<div class="ch"><h3>3. 登入 cookie 的設定</h3><p>正式環境的 cookie 會加上 <code>Secure</code> 和 <code>SameSite</code> 設定。</p><p class="why">前後端在不同網址時，沒有這個設定瀏覽器不會送出登入狀態，會一直被登出。</p></div>
+<div class="ch"><h3>4. 上傳的圖片存到 R2</h3><p>會員頭像、客製花束圖片改存 Cloudflare R2。資料庫記錄的路徑不變，後端會自動把舊路徑轉到 R2。</p><p class="why">Railway 每次重新部署都會清空硬碟，存在那裡的圖片會消失。</p></div>
+<div class="ch"><h3>5. 前端變成純靜態網站</h3><p>前端 build 後會輸出一堆 HTML、JS、圖片檔案，直接放到 Cloudflare，不需要伺服器。</p><p class="why">Bloomify 的前端沒有用到需要伺服器的功能，靜態網站最便宜也最穩定。已在本機用 Cloudflare 的工具測過，商品頁、課程頁、花束頁都能正常打開。</p></div>
+</div>
+</div>
+</section>
+
+<section class="band warnband">
+<div class="wrap">
+<h2>開始前：有幾組密碼已經外洩，要先換掉</h2>
+<p>舊版的 <code>backend/.env.sample</code> 裡面有真的 Gmail 應用程式密碼、LINE Login、LINE Pay、綠界的金鑰，而且已經推上 GitHub。這次已經改成空白範例，但 <b>git 的歷史紀錄裡還查得到</b>。如果你的 repo 是公開的，請在部署前先做第 1 步。</p>
+</div>
+</section>
+
+<section class="band" id="steps">
+<div class="wrap">
+<h2>部署步驟：照順序做，做完就打勾</h2>
+<p>順序很重要：後面的步驟會用到前面拿到的網址或密碼。打勾的進度會記在這個瀏覽器裡。</p>
+<div class="prog"><div class="bar" role="progressbar" aria-label="完成進度" aria-valuemin="0" aria-valuemax="100" id="bar"><div></div></div><span id="progtext">0 / 9 完成</span></div>
+<ol class="steps" id="steps-list"></ol>
+</div>
+</section>
+
+<section class="band alt" id="vars">
+<div class="wrap">
+<h2>環境變數總表：線上版所有設定都在這裡</h2>
+<p>「環境變數」就是不寫在程式裡、而是在平台後台填的設定值，例如網址和密碼。這樣同一份程式在你電腦上連 localhost，放到線上就連正式網址，密碼也不會跟著程式碼上傳到 GitHub。</p>
+<h3>後端（填在 Railway → 後端服務 → Variables）</h3>
+<div class="tbl"><table class="stack">
+<thead><tr><th>變數名稱</th><th>要填什麼</th><th>哪裡拿到</th></tr></thead>
+<tbody id="be-vars"></tbody></table></div>
+<h3>前端（填在 Cloudflare → Settings → Build → Variables）</h3>
+<div class="tbl"><table class="stack">
+<thead><tr><th>變數名稱</th><th>要填什麼</th><th>哪裡拿到</th></tr></thead>
+<tbody id="fe-vars"></tbody></table></div>
+<div class="tip"><b>注意</b>：前端的 <code>NEXT_PUBLIC_</code> 變數是在 build 時寫進網站的。改了之後一定要在 Cloudflare 重新部署一次才會生效。後端的變數改了，Railway 會自動重新啟動。</div>
+</div>
+</section>
+
+<section class="band" id="cost">
+<div class="wrap">
+<h2>費用：作品集等級的流量，每月大約 5 美元</h2>
+<p>主要的花費是 Railway；Cloudflare 的部分在免費額度內就夠用。以下是大約的數字，各平台的方案會調整，申請前請以官網為準。</p>
+<div class="cost">
+<div class="row"><span>Railway（後端 + MySQL）</span><div class="fill c"><div style="width:100%"></div></div><b>約 US$5 / 月</b></div>
+<div class="row"><span>Cloudflare 前端網站</span><div class="fill"><div style="width:2%"></div></div><b>免費</b></div>
+<div class="row"><span>Cloudflare R2 圖片</span><div class="fill"><div style="width:2%"></div></div><b>免費額度內</b></div>
+<div class="row"><span>自己的網域（選用）</span><div class="fill"><div style="width:20%"></div></div><b>約 US$10 / 年</b></div>
+</div>
+<p class="meta">Railway 的 Hobby 方案每月約 5 美元，含一定的使用額度；R2 免費額度約 10 GB 儲存空間。網域價格依網域名稱不同。</p>
+</div>
+</section>
+
+<section class="band alt" id="faq">
+<div class="wrap">
+<h2>常見問題：上線後出狀況先看這裡</h2>
+<div id="faq-list"></div>
+</div>
+</section>
+
+<section class="band" id="words">
+<div class="wrap">
+<h2>名詞解釋</h2>
+<dl class="glossary" id="glossary"></dl>
+</div>
+</section>
+
+<section class="band alt" id="local">
+<div class="wrap">
+<h2>本機開發：在自己電腦上改程式</h2>
+<p>部署之後，平常還是在自己電腦上改程式、測試，確定沒問題再 push 到 GitHub，Cloudflare 和 Railway 就會自動更新線上版。</p>
+<h3>1. 啟動後端（要先打開 XAMPP 的 MySQL）</h3>
+<div class="code"><pre>cd C:\Projects\02_作品集\Bloomify\backend
+npm install
+npm run dev</pre></div>
+<h3>2. 另開一個終端機，啟動前端</h3>
+<div class="code"><pre>cd C:\Projects\02_作品集\Bloomify\frontend
+npm install
+npm run dev</pre></div>
+<p>打開 <code>http://localhost:3000</code> 就能看到網站。本機不設定環境變數時，前端會自動連 <code>http://localhost:3005</code> 的後端。</p>
+<h3>3. 改好之後推上 GitHub</h3>
+<div class="code"><pre>git add .
+git commit -m "說明這次改了什麼"
+git push</pre></div>
+<div class="tip"><b>提醒</b>：前端和後端是兩個 repo，各自要在自己的資料夾裡執行 git 指令。專案要放在 C 槽（NTFS 格式），放在 exFAT 格式的 D 槽會 build 失敗。</div>
+</div>
+</section>
+
+<footer class="band">
+<div class="wrap">
+<p><b>Bloomify 部署指南</b> · 更新於 2026 年 12 月</p>
+<p>文字版說明：<code>backend/DEPLOY.md</code>、<code>frontend/DEPLOY.md</code></p>
+</div>
+</footer>
+
+<script>
+{
+const steps=[
+{t:'準備帳號，把程式推上 GitHub',time:'約 20 分鐘',body:`
+<ol>
+<li>註冊或登入三個帳號：<a href="https://github.com">GitHub</a>、<a href="https://dash.cloudflare.com">Cloudflare</a>（你已經有）、<a href="https://railway.com">Railway</a>（可以直接用 GitHub 登入）。</li>
+<li>在 <code>backend</code> 和 <code>frontend</code> 兩個資料夾，各自 commit 並 push <code>deploy/cloudflare-railway</code> 分支：</li>
+</ol>
+<div class="code"><pre>git add .
+git commit -m "部署到 Cloudflare 與 Railway"
+git push -u origin deploy/cloudflare-railway</pre></div>
+<div class="tip"><b>網域（選用但建議）</b>：如果你有自己的網域並放在 Cloudflare，建議這樣分：前端 <code>bloomify.你的網域</code>、後端 <code>api.bloomify.你的網域</code>、圖片 <code>img.bloomify.你的網域</code>。前後端在同一個網域底下，登入最穩定。沒有網域也可以先用平台給的免費網址。</div>`},
+{t:'換掉外洩的密碼',warn:1,time:'約 15 分鐘',body:`
+<ol>
+<li><b>Gmail 應用程式密碼</b>：Google 帳戶 → 安全性 → 兩步驟驗證 → 應用程式密碼，刪掉舊的，產生一組新的，記下來給第 5 步用。</li>
+<li><b>LINE Login、LINE Pay</b>：到 <a href="https://developers.line.biz">LINE Developers</a> 對應的 Channel，重新產生 Channel secret。</li>
+<li><b>綠界</b>：目前用的是綠界公開的測試帳號，不用處理。</li>
+</ol>`},
+{t:'在 Railway 建立 MySQL 資料庫',time:'約 20 分鐘',body:`
+<ol>
+<li>Railway 首頁 → <b>New Project</b> → <b>Deploy MySQL</b>（或建立空專案後 <b>Add Service → Database → MySQL</b>）。</li>
+<li>從本機 XAMPP 的 phpMyAdmin 匯出最新的 <code>bloomify</code> 資料庫（選資料庫 → 匯出 → 執行）。<code>database/bloomify.sql</code> 是 2024 年 4 月的版本，可能不是最新。</li>
+<li>點 MySQL 服務 → <b>Connect</b> 分頁，找到 <b>Public Network</b> 的主機、埠號、使用者、密碼。</li>
+<li>用 MySQL Workbench、DBeaver 或 HeidiSQL 連上去，執行匯出的 .sql 檔。也可以用指令：</li>
+</ol>
+<div class="code"><pre>mysql -h 主機 -P 埠號 -u root -p railway &lt; bloomify.sql</pre></div>
+<p class="meta">Railway 預設的資料庫名稱是 <code>railway</code>，不是 <code>bloomify</code>。</p>`},
+{t:'在 Cloudflare 建立 R2 圖片儲存空間',time:'約 15 分鐘',body:`
+<ol>
+<li>Cloudflare 後台左側 → <b>R2 物件儲存</b> → <b>建立 bucket</b>，名稱例如 <code>bloomify-uploads</code>。第一次使用需要綁定付款方式，但免費額度內不會收費。</li>
+<li>進入 bucket → <b>設定</b> → <b>公開存取</b>：連接自訂網域（例如 <code>img.bloomify.你的網域</code>），或開啟 <code>r2.dev</code> 公開網址。記下這個網址，就是 <code>R2_PUBLIC_URL</code>。</li>
+<li>R2 首頁 → <b>管理 API 權杖</b> → <b>建立 API 權杖</b>：權限選「物件讀取和寫入」，範圍只選這個 bucket。</li>
+<li>記下 <b>存取金鑰 ID</b>、<b>秘密存取金鑰</b>（只會顯示一次）和 <b>帳戶 ID</b>。</li>
+</ol>`},
+{t:'在 Railway 部署後端',time:'約 30 分鐘',body:`
+<ol>
+<li>同一個 Railway 專案 → <b>Add Service → GitHub Repo</b> → 選 <code>Bloomify-node</code>。</li>
+<li>服務的 <b>Settings → Source</b>，分支選 <code>deploy/cloudflare-railway</code>。</li>
+<li><b>Variables</b> 分頁，照下方「環境變數總表」的後端部分一個個填。資料庫可以用 Railway 的參照，例如 <code>\${{MySQL.MYSQLHOST}}</code>，不用自己複製密碼。</li>
+<li><b>Settings → Networking → Generate Domain</b> 產生網址，例如 <code>bloomify-node-production.up.railway.app</code>。有自己網域的話選 <b>Custom Domain</b> 填 <code>api.bloomify.你的網域</code>，再到 Cloudflare DNS 加一筆 Railway 給你的 CNAME 紀錄，Proxy 狀態設為「僅限 DNS」（灰色雲朵）。</li>
+<li>把這個網址填回 <code>BACKEND_URL</code> 變數。</li>
+<li>到 <b>Deployments</b> 看部署紀錄，出現「資料庫已連線」就成功了。瀏覽器打開 <code>https://後端網址/api/</code> 應該會有回應。</li>
+</ol>`},
+{t:'在 Cloudflare 部署前端',time:'約 20 分鐘',body:`
+<ol>
+<li>Cloudflare 後台 → <b>Workers 和 Pages</b> → <b>建立</b> → <b>匯入存放庫</b>，連結 GitHub 後選 <code>next-react-nextUI</code>。</li>
+<li>設定：
+<ul><li>Build command：<code>npm run build</code></li><li>Deploy command：<code>npx wrangler deploy</code></li><li>分支：<code>deploy/cloudflare-railway</code></li></ul></li>
+<li>在 Build 的 <b>Variables</b> 加入 <code>NEXT_PUBLIC_BACKEND_URL</code>（第 5 步的後端網址）和 <code>NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code>。</li>
+<li>部署完成會得到一個 <code>bloomify.xxx.workers.dev</code> 網址。有自己網域的話，到 <b>設定 → 網域和路由</b> 加上 <code>bloomify.你的網域</code>。</li>
+<li>回到 Railway，把前端網址填進後端的 <code>FRONTEND_URL</code>（和 <code>LINE_PAY_RETURN_HOST</code> 等網址變數）。</li>
+</ol>`},
+{t:'更新外部服務的網址設定',time:'約 15 分鐘',body:`
+<ul>
+<li><b>LINE Developers</b>：LINE Login 的 Callback URL 改成 <code>https://前端網址/test/user/line-login</code>。</li>
+<li><b>Firebase</b>（Google 登入用）：Authentication → Settings → Authorized domains，加入前端網域。</li>
+<li><b>Google Cloud</b>：Google Maps 金鑰的「應用程式限制」加入前端網域，避免金鑰被別人拿去用。</li>
+</ul>`},
+{t:'上線測試',time:'約 20 分鐘',body:`
+<p>用手機和電腦各試一次，最好包含 Safari：</p>
+<ul>
+<li>首頁、線上商城、商品詳細頁（網址像 <code>/shop/12</code>）能打開</li>
+<li>課程列表、課程詳細頁、客製花束頁能打開</li>
+<li>註冊、登入、登出；重新整理後還是登入狀態</li>
+<li>會員中心上傳頭像，重新整理後圖片還在</li>
+<li>加入購物車、走一次 LINE Pay 和綠界的測試付款</li>
+<li>忘記密碼能收到信</li>
+</ul>
+<p class="meta">有問題先看下面的「常見問題」。</p>`},
+{t:'合併回 main（之後再做）',time:'約 5 分鐘',body:`
+<p>線上版都正常之後，可以在 GitHub 把 <code>deploy/cloudflare-railway</code> 合併回 <code>main</code>，再把 Railway 和 Cloudflare 的分支設定改回 <code>main</code>。之後每次 push 到 <code>main</code>，線上版就會自動更新。</p>`}
+];
+const be=[
+['NODE_ENV','<code>production</code>','固定值'],
+['FRONTEND_URL','前端網址，例如 <code>https://bloomify.你的網域</code>','第 6 步'],
+['BACKEND_URL','後端網址，例如 <code>https://api.bloomify.你的網域</code>','第 5 步'],
+['CORS_ORIGINS','其他也要能連後端的前端網址，逗號分隔（可留空）','例如 workers.dev 網址'],
+['COOKIE_SAMESITE','前後端在同一個網域底下填 <code>lax</code>；不同網域留空','看你的網域安排'],
+['SESSION_SECRET、ACCESS_TOKEN_SECRET、OTP_SECRET','各自一串長亂數（不要一樣）','自己產生，例如用密碼產生器'],
+['DB_HOST、DB_PORT、DB_USERNAME、DB_PASSWORD、DB_DATABASE','<code>${{MySQL.MYSQLHOST}}</code>、<code>${{MySQL.MYSQLPORT}}</code>、<code>${{MySQL.MYSQLUSER}}</code>、<code>${{MySQL.MYSQLPASSWORD}}</code>、<code>${{MySQL.MYSQLDATABASE}}</code>','Railway 自動帶入'],
+['R2_ACCOUNT_ID、R2_ACCESS_KEY_ID、R2_SECRET_ACCESS_KEY','R2 的帳戶 ID 和 API 金鑰','第 4 步'],
+['R2_BUCKET','bucket 名稱，例如 <code>bloomify-uploads</code>','第 4 步'],
+['R2_PUBLIC_URL','bucket 的公開網址','第 4 步'],
+['SMTP_TO_EMAIL、SMTP_TO_PASSWORD','寄信用的 Gmail 和新的應用程式密碼','第 2 步'],
+['LINE_CHANNEL_ID、LINE_CHANNEL_SECRET','LINE Login 的 Channel 資料','LINE Developers'],
+['LINE_LOGIN_CALLBACK_URL','<code>https://前端網址/test/user/line-login</code>','前端網址 + 固定路徑'],
+['SHIP_711_STORE_CALLBACK_URL','<code>https://前端網址/shop/ship-test/callback</code>','前端網址 + 固定路徑'],
+['LINE_PAY_CHANNEL_ID、LINE_PAY_CHANNEL_SECRET','LINE Pay 沙盒的 Channel 資料','LINE Pay 開發者後台'],
+['LINE_PAY_VERSION、LINE_PAY_SITE','<code>v3</code>、<code>https://sandbox-api-pay.line.me</code>','固定值'],
+['LINE_PAY_RETURN_HOST','前端網址','第 6 步'],
+['REACT_REDIRECT_CONFIRM_URL、REACT_REDIRECT_CANCEL_URL','<code>/shop/line-pay/order-success</code>、<code>/shop/line-pay/linepay-cancel</code>','固定值'],
+['MERCHANTID、HASHKEY、HASHIV','綠界測試帳號資料','綠界開發者文件的測試帳號']
+];
+const fe=[
+['NEXT_PUBLIC_BACKEND_URL','後端網址，例如 <code>https://api.bloomify.你的網域</code>（結尾不要加 /）','第 5 步'],
+['NEXT_PUBLIC_GOOGLE_MAPS_API_KEY','Google Maps 金鑰','Google Cloud Console']
+];
+const faq=[
+['打開網站一直跳到登入頁，或登入後重新整理就被登出',`<ul><li>後端的 <code>FRONTEND_URL</code> 是否和瀏覽器網址列的前端網址完全一樣（https、有沒有 www、結尾不要有 /）。</li><li><code>NODE_ENV</code> 是否設成 <code>production</code>。</li><li>前後端在不同網域時（例如 workers.dev 和 railway.app），Safari 會擋這種跨網站 cookie。解法是用自己的網域，讓前後端都在同一個網域底下，並設 <code>COOKIE_SAMESITE=lax</code>。</li></ul>`],
+['畫面打得開，但商品、課程都是空的',`<ul><li>按 F12 打開開發者工具 → Console，看到 <b>CORS</b> 字樣：後端的 <code>FRONTEND_URL</code> 或 <code>CORS_ORIGINS</code> 沒設對。</li><li>看到 <b>Failed to fetch</b> 或網址還是 <code>localhost:3005</code>：Cloudflare 的 <code>NEXT_PUBLIC_BACKEND_URL</code> 沒設，或設了之後沒有重新部署。</li><li>後端本身掛了：到 Railway 的 Deployments 看紀錄，常見原因是資料庫變數沒設好。</li></ul>`],
+['改了 Cloudflare 的變數，網站沒變',`<p><code>NEXT_PUBLIC_</code> 開頭的變數是在 build 時寫進網站的，改完要到 Cloudflare 的部署頁面按「重試部署」，或 push 一個新的 commit。</p>`],
+['上傳的頭像重新部署後不見了',`<p>R2 的五個變數（<code>R2_ACCOUNT_ID</code>、<code>R2_ACCESS_KEY_ID</code>、<code>R2_SECRET_ACCESS_KEY</code>、<code>R2_BUCKET</code>、<code>R2_PUBLIC_URL</code>）要全部填好才會啟用 R2，少一個就會存回 Railway 的硬碟，而那裡重新部署就會清空。</p>`],
+['商品詳細頁（/shop/12）顯示 404',`<p>確認 Cloudflare 的 Build command 是 <code>npm run build</code>，它會在 build 後自動執行 <code>scripts/postbuild-cloudflare.js</code>。在部署紀錄裡應該看得到 <code>shop/[pid].html -&gt; shop/_pid.html</code> 這行。以後新增像 <code>pages/xxx/[id].js</code> 的動態頁面，要記得同時更新這個腳本和 <code>public/_redirects</code>。</p>`],
+['本機 build 出現 EISDIR: illegal operation on a directory, readlink',`<p>專案放在 exFAT 格式的磁碟（例如你的 D 槽）才會出現。專案已經搬到 C 槽，在那裡 build 就不會有這個問題。</p>`],
+['本機 build 出現 page without a React Component（pages/test/initial-data）',`<p><code>pages/test/</code> 是只在你電腦上的測試資料夾（git 會忽略它，所以不影響線上版）。裡面的 <code>initial-data.js</code> 是資料檔不是頁面，本機 build 前先把它移出 <code>pages/</code> 就好。</p>`],
+['wrangler 說需要 Node.js 22',`<p>最新版的 wrangler 需要 Node.js 22 以上，你電腦上是 20。用 Cloudflare 連結 GitHub 自動部署就不受影響；如果要在自己電腦上執行 <code>wrangler</code>，到 <a href="https://nodejs.org">nodejs.org</a> 安裝 Node.js 22 LTS。</p>`],
+['LINE 登入失敗，或付款完回不到網站',`<ul><li>LINE Developers 的 Callback URL 要和 <code>LINE_LOGIN_CALLBACK_URL</code> 完全一樣。</li><li><code>LINE_PAY_RETURN_HOST</code> 要填前端網址。</li><li>綠界付款完成通知的網址用的是 <code>BACKEND_URL</code>，要是 https 的公開網址。</li></ul>`]
+];
+const words=[
+['部署（Deploy）','把網站放到網路上一直開著的電腦，給它一個公開網址。'],
+['前端（Frontend）','使用者看到、點得到的網頁畫面。Bloomify 用 Next.js 寫。'],
+['後端（Backend）','在伺服器上處理登入、訂單、寄信的程式，前端透過網址（API）跟它要資料。'],
+['API','後端提供的一組網址，例如 <code>/api/products/12</code>，前端呼叫它就能拿到第 12 號商品的資料。'],
+['資料庫（Database）','存資料的地方。Bloomify 用 MySQL。'],
+['環境變數','不寫在程式碼裡、在平台後台另外設定的值，例如網址和密碼。'],
+['Build（建置）','把開發用的程式碼轉成瀏覽器能直接執行的檔案。前端 build 完會產生 <code>out/</code> 資料夾。'],
+['靜態網站','只有 HTML、CSS、JS、圖片檔案的網站，不需要伺服器執行程式，可以放在 Cloudflare 免費提供。'],
+['網域（Domain）與 DNS','網域是好記的網址名稱，例如 <code>bloomify.com</code>；DNS 是把這個名稱指到實際主機的設定。'],
+['CORS','瀏覽器的安全規則：前端要跟不同網址的後端拿資料，後端必須明確允許。'],
+['Cookie','瀏覽器幫網站記住的小資料。Bloomify 用它記住「你已經登入」。'],
+['Repo 與分支（Branch）','Repo 是 GitHub 上的專案；分支是同一個專案的不同版本線，這次的修改在 <code>deploy/cloudflare-railway</code> 分支。'],
+['R2','Cloudflare 的檔案儲存服務，用來放上傳的圖片。'],
+['Railway','可以一直執行 Node.js 程式和資料庫的雲端平台。'],
+['wrangler','Cloudflare 的命令列工具，用來部署到 Cloudflare。']
+];
+const KEY='bloomify-guide-steps';
+let done={};try{done=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const list=document.getElementById('steps-list');
+list.innerHTML=steps.map((s,i)=>`<li class="step${s.warn?' warn':''}" id="step-${i+1}"><div class="num">${i+1}</div><div><h3>${s.t}</h3><p class="meta">${s.time}</p>${s.body}<label class="check"><input type="checkbox" id="chk-${i+1}" data-i="${i+1}"> 這步完成了</label></div></li>`).join('');
+const upd=()=>{let n=0;steps.forEach((s,i)=>{const on=!!done[i+1];n+=on;document.getElementById('chk-'+(i+1)).checked=on;document.getElementById('step-'+(i+1)).classList.toggle('done',on)});
+const pct=Math.round(n/steps.length*100);const bar=document.getElementById('bar');bar.firstElementChild.style.width=pct+'%';bar.setAttribute('aria-valuenow',pct);document.getElementById('progtext').textContent=`${n} / ${steps.length} 完成`};
+list.addEventListener('change',e=>{const i=e.target.dataset.i;if(!i)return;done[i]=e.target.checked;try{localStorage.setItem(KEY,JSON.stringify(done))}catch(err){}upd()});
+upd();
+const row=r=>`<tr><td><code>${r[0].split('、').join('</code><br><code>')}</code></td><td>${r[1]}</td><td>${r[2]}</td></tr>`;
+document.getElementById('be-vars').innerHTML=be.map(row).join('');
+document.getElementById('fe-vars').innerHTML=fe.map(row).join('');
+document.getElementById('faq-list').innerHTML=faq.map(f=>`<details><summary>${f[0]}</summary>${f[1]}</details>`).join('');
+document.getElementById('glossary').innerHTML=words.map(w=>`<div><dt>${w[0]}</dt><dd>${w[1]}</dd></div>`).join('');
+document.querySelectorAll('.code').forEach(c=>{const b=document.createElement('button');b.className='copy';b.type='button';b.textContent='複製';c.prepend(b);
+b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(c.querySelector('pre').textContent);b.textContent='已複製'}catch(e){b.textContent='請手動選取'}setTimeout(()=>b.textContent='複製',1500)})});
+}
+</script>
+</body>
+</html>
