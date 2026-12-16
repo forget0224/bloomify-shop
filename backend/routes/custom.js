@@ -1,7 +1,6 @@
 import { BACKEND_URL, FRONTEND_URL } from '#configs/server.js'
 import { saveUpload } from '#utils/storage.js'
 import express from 'express'
-import ecpay_payment from 'ecpay_aio_nodejs'
 import crypto from 'crypto'
 import dotenv from 'dotenv'
 import moment from 'moment'
@@ -13,24 +12,8 @@ dotenv.config()
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024
 const { MERCHANTID, HASHKEY, HASHIV, EC_HOST } = process.env
-const options = {
-  OperationMode: 'Test', //Test or Production
-  MercProfile: {
-    MerchantID: MERCHANTID,
-    HashKey: HASHKEY,
-    HashIV: HASHIV,
-  },
-  IgnorePayment: [
-    //    "Credit",
-    //    "WebATM",
-    //    "ATM",
-    //    "CVS",
-    //    "BARCODE",
-    //    "AndroidPay"
-  ],
-  IsProjectContractor: false,
-}
-const ecpay = new ecpay_payment(options)
+// 付款表單由下方 generatePaymentFormData 自行產生，不需要綠界 SDK 的 client；
+// 沒填 MERCHANTID 等變數時，SDK 一初始化就會丟錯讓整個後端啟動失敗，所以不再建立它
 const router = express.Router()
 import { getIdParam } from '#db-helpers/db-tool.js'
 import { Op } from 'sequelize'

@@ -110,8 +110,16 @@ const routePath = path.join(__dirname, 'routes')
 const filenames = await fs.promises.readdir(routePath)
 
 for (const filename of filenames) {
-  const item = await import(pathToFileURL(path.join(routePath, filename)))
   const slug = filename.split('.')[0]
+  let item
+  try {
+    item = await import(pathToFileURL(path.join(routePath, filename)))
+  } catch (error) {
+    // 某個功能缺少設定（例如還沒填 LINE 的 channel id）時，只停用那一組路由，
+    // 不讓整個後端啟動失敗；補上環境變數並重新部署後就會恢復
+    console.warn(`[routes] 略過 /api/${slug}：${error.message}`)
+    continue
+  }
   app.use(`${apiPath}/${slug === 'index' ? '' : slug}`, item.default)
 }
 // 載入routes中的各路由檔案，並套用api路由 END
