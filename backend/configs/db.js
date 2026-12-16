@@ -4,6 +4,7 @@ import { Sequelize } from 'sequelize'
 import 'dotenv/config.js'
 
 import applyModels from '#db-helpers/sequelize/models-setup.js'
+import { DISABLE_ONLY_FULL_GROUP_BY } from '#configs/sql-mode.js'
 
 // 資料庫連結資訊
 const sequelize = new Sequelize(
@@ -19,6 +20,12 @@ const sequelize = new Sequelize(
       freezeTableName: true,
       charset: 'utf8',
       collate: 'utf8_general_ci',
+    },
+    hooks: {
+      // 每條新連線都關掉 ONLY_FULL_GROUP_BY（原因見 configs/sql-mode.js）
+      afterConnect: async (connection) => {
+        await connection.promise().query(DISABLE_ONLY_FULL_GROUP_BY)
+      },
     },
   }
 )

@@ -1,4 +1,5 @@
 import mysql from 'mysql2/promise.js'
+import { DISABLE_ONLY_FULL_GROUP_BY } from '#configs/sql-mode.js'
 
 // 將process.env 物件解構，賦予{DB_HOST,DB_USER,DB_PASS,DB_NAME}變數值
 // 不要把這些值印到 log：正式環境的 log 會保存在部署平台上
@@ -14,6 +15,11 @@ const db = await mysql.createPool({
   waitForConnections: true,
   connectionLimit: 5,
   queueLimit: 0,
+})
+
+// 每條新連線都關掉 ONLY_FULL_GROUP_BY（原因見 configs/sql-mode.js）
+db.pool.on('connection', (connection) => {
+  connection.query(DISABLE_ONLY_FULL_GROUP_BY)
 })
 
 export default db

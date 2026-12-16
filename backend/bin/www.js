@@ -24,6 +24,13 @@ app.set('port', port)
 
 var server = http.createServer(app)
 
+// Express 4 不會接住 async 路由裡丟出的錯誤；Node 預設遇到沒處理的 Promise 錯誤
+// 會直接結束程式，等於任何人打到一支有 bug 的 API 就能讓整個後端停擺。
+// 這裡只記錄錯誤、讓伺服器繼續服務其他請求。
+process.on('unhandledRejection', (reason) => {
+  console.error('[unhandledRejection]', reason)
+})
+
 /**
  * Listen on provided port, on all network interfaces.
  */
