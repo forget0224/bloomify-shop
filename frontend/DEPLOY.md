@@ -20,7 +20,7 @@
 1. 程式碼在 GitHub 的 `forget0224/bloomify-shop`（前後端同一個 repo）。
 2. Cloudflare 後台 → **Workers 和 Pages → 建立 → Pages → 連線到 Git** → 選 `bloomify-shop`。
 3. 設定：
-   - 專案名稱：`bloomify`（網址會是 `bloomify.pages.dev`，名稱被用走時 Cloudflare 會自動加後綴）
+   - 專案名稱：`bloomify-shop`（網址是 `bloomify-shop.pages.dev`；`bloomify` 已被其他人用走）
    - 生產分支：`main`
    - 架構預設：無
    - 組建命令：`npm run build`
@@ -40,7 +40,7 @@ wrangler 最新版需要 Node.js 22 以上。
 
 ```bash
 npx wrangler login
-npm run deploy   # = npm run build && npx wrangler pages deploy out --project-name bloomify
+npm run deploy   # = npm run build && npx wrangler pages deploy out --project-name bloomify-shop
 ```
 
 注意：專案要放在 NTFS 格式的磁碟（例如 C 槽）。放在 exFAT 格式的磁碟時，Windows 上 `next build` 會出現
