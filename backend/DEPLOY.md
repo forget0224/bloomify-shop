@@ -2,7 +2,7 @@
 
 | 部分 | 放在哪 | 專案 |
 |---|---|---|
-| 前端 Next.js（靜態輸出） | Cloudflare Workers 靜態資源 | `frontend/` |
+| 前端 Next.js（靜態輸出） | Cloudflare Pages | `frontend/` |
 | 上傳的圖片 | Cloudflare R2 | （後端寫入） |
 | 後端 Express | Railway | `backend/` |
 | 資料庫 MySQL | Railway MySQL | 匯入 SQL 檔 |
@@ -10,7 +10,7 @@
 ### 沒有自己的網域：由 Cloudflare 轉送後端請求
 
 ```
-訪客瀏覽器 ──> https://bloomify.<你的帳號>.workers.dev （Cloudflare，唯一對外網址）
+訪客瀏覽器 ──> https://bloomify.pages.dev （Cloudflare Pages，唯一對外網址）
                  ├─ 網頁、JS、圖片      → 直接由 Cloudflare 提供
                  └─ /api、/uploads、/avatar、/member/avatar
                                          → frontend/worker/index.js 轉送
@@ -69,7 +69,7 @@
 | 變數 | 值 |
 |---|---|
 | `NODE_ENV` | `production` |
-| `FRONTEND_URL` | 前端網址，例如 `https://bloomify.xxx.workers.dev` |
+| `FRONTEND_URL` | 前端網址，例如 `https://bloomify.pages.dev` |
 | `BACKEND_URL` | **也填前端網址**（訪客透過前端網址連後端，綠界付款通知、頭像網址都用它） |
 | `CORS_ORIGINS` | 留空 |
 | `COOKIE_SAMESITE` | `lax` |
@@ -79,8 +79,8 @@
 | `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` / `R2_PUBLIC_URL` | 第 2 步取得的值 |
 | `SMTP_TO_EMAIL` / `SMTP_TO_PASSWORD` | Gmail 與新的應用程式密碼 |
 | `LINE_CHANNEL_ID` / `LINE_CHANNEL_SECRET` | LINE Login |
-| `LINE_LOGIN_CALLBACK_URL` | `https://bloomify.xxx.workers.dev/test/user/line-login` |
-| `SHIP_711_STORE_CALLBACK_URL` | `https://bloomify.xxx.workers.dev/shop/ship-test/callback` |
+| `LINE_LOGIN_CALLBACK_URL` | `https://bloomify.pages.dev/test/user/line-login` |
+| `SHIP_711_STORE_CALLBACK_URL` | `https://bloomify.pages.dev/shop/ship-test/callback` |
 | `LINE_PAY_CHANNEL_ID` / `LINE_PAY_CHANNEL_SECRET` / `LINE_PAY_VERSION` / `LINE_PAY_SITE` | LINE Pay（沙盒） |
 | `LINE_PAY_RETURN_HOST` | 前端網址 |
 | `REACT_REDIRECT_CONFIRM_URL` / `REACT_REDIRECT_CANCEL_URL` | 同 `.env.sample` |

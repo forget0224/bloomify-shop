@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "postbuild": "node scripts/postbuild-cloudflare.js",
-    "deploy": "npm run build && npx wrangler deploy"
+    "deploy": "npm run build && npx wrangler pages deploy out --project-name bloomify"
   },
   "dependencies": {
     "@internationalized/date": "^3.5.2",

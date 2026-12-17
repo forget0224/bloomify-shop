@@ -1,17 +1,18 @@
-// Cloudflare Worker：把後端相關的請求轉送到 Railway
+// Cloudflare Pages 的 _worker.js：把後端相關的請求轉送到 Railway
+// （npm run build 結束時由 scripts/postbuild-cloudflare.js 複製到 out/_worker.js）
 //
-// 為什麼需要：沒有自己的網域時，前端在 xxx.workers.dev、後端在 xxx.up.railway.app，
+// 為什麼需要：沒有自己的網域時，前端在 xxx.pages.dev、後端在 xxx.up.railway.app，
 // 瀏覽器會把它們當成兩個網站，Safari / iPhone 會擋掉登入用的 cookie。
 // 讓所有請求都走前端的網址，再由這裡轉給後端，瀏覽器就只看到一個網站。
 //
-// 只有 wrangler.jsonc 的 run_worker_first 列出的路徑會進到這裡，
+// 只有 out/_routes.json 列出的路徑會進到這裡（見 postbuild-cloudflare.js），
 // 其他網頁、圖片、JS 都直接由 Cloudflare 靜態資源提供，不經過這段程式。
 //
-// 需要在 Cloudflare 後台設定（Settings → Variables and Secrets，不是 Build 變數）：
+// 需要在 Cloudflare Pages 後台設定（設定 → 變數和機密，正式環境）：
 //   BACKEND_ORIGIN  後端網址，例如 https://bloomify-shop-production.up.railway.app（文字）
 //   PROXY_SECRET    一串長亂數，要和 Railway 後端的 PROXY_SECRET 一樣（Secret）
 
-// 和 run_worker_first 對應的路徑
+// 和 _routes.json 對應的路徑
 const PROXY_PREFIXES = ['/api', '/uploads/', '/avatar/', '/member/avatar/']
 
 export default {
